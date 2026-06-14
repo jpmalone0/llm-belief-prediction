@@ -1,0 +1,69 @@
+from os.path import join as pjoin
+import pandas as pd
+import sys
+import requests
+
+# You can use config file to set various variables including parameters
+# instead defining everything here.
+#
+configfile: "workflow/config.yaml"   # uncomment to use config file.
+
+DATA_DIR = "../data/"
+RAW_DATA_DIR = pjoin(DATA_DIR, "raw")
+DERIVED_DATA_DIR = pjoin(DATA_DIR, "derived")
+
+rule openai_key:
+    message: "Checking for OPENAI_API_KEY..."
+    output: temp("key_check.done")
+    run:
+        import sys
+        import requests
+
+        # Attempt to retrieve the API key from the config file.
+        api_key = config.get("OPENAI_API_KEY", "")
+
+        # Fetch from an environmental variable if key not in config.
+        if not api_key:
+            api_key = os.getenv("OPENAI_API_KEY", "")
+
+        # Check if key is still missing and exit if so.
+        if not api_key:
+            print("Error: OPENAI_API_KEY not found. Please save your key in the config.yml file or set it as an environment variable.")
+            sys.exit(2)
+            
+        headers = {"Authorization": f"Bearer {api_key}"}
+        try:
+            response = requests.get("https://api.openai.com/v1/models", headers=headers)
+            if response.status_code == 401:
+                print("Error: The provided API key is invalid. Please check and try again.")
+                sys.exit(3)
+            elif response.status_code == 200:
+                print("API key is valid.")
+            else:
+                print("Unexpected response from the API. Status code:", response.status_code)
+        except Exception as e:
+            print(f"An error occurred while checking the API key: {e}")
+            sys.exit(4)
+
+        with open(output[0], "w") as f:
+            f.write("Created temp file")
+
+rule all:
+    input:
+        "key_check.done"
+
+
+
+"""
+rule all:
+    input:
+        FIG1
+
+rule figure1:
+    input:
+        SOME_DATASET
+    output:
+        FIG1
+    shell:
+        "python scripts/plot_fig1.py {input} {output}"
+"""

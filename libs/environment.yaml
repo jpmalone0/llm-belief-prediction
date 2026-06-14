@@ -1,0 +1,21 @@
+name: LLMenv
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - snakemake-minimal>=8.4.4    
+  - pip
+  - pip:
+      # Tell pip where to find the official PyTorch CUDA 12.1 wheels
+      - --extra-index-url https://download.pytorch.org/whl/cu121
+      # Install the matching GPU build of PyTorch
+      - torch==2.4.0+cu121
+      # vLLM itself (GPU build will use the torch CUDA wheel above)
+      - vllm
+      # Your additional packages
+      - dspy>=2.6.11
+      - pandas>=2.2.3
+      - numpy>=1.24
+      - matplotlib>=3.10.1
+      - PyYAML>=6.0.2
+      - pandas >=2.2.3

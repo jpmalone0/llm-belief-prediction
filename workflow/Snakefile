@@ -1,0 +1,191 @@
+import sys
+import os
+import pandas as pd
+import pickle
+import dspy
+import yaml
+from models.belief_predictor import BeliefPredictor
+import tiktoken
+configfile: "workflow/config.yaml"
+
+def get_path(path):
+    return os.path.join(config['project_root'],path)
+
+enc = tiktoken.get_encoding("cl100k_base")
+def truncate_beliefs(beliefs=None, proposition="", demographics="", max_tokens = 16000, safety_margin = 4000, output_tokens = 1000):
+    if beliefs is None or (isinstance(beliefs, float) and pd.isna(beliefs)):
+        beliefs = []
+    demographics = demographics or ""
+    proposition  = proposition or ""
+    
+    fixed = len(enc.encode(proposition)) + len(enc.encode(demographics)) + 100
+    budget = max_tokens - safety_margin - fixed - output_tokens
+    used = sum(len(enc.encode(b)) for b in beliefs)
+    if used <= budget:
+        return beliefs  # already fits
+
+    kept, used_so_far = [], 0
+    for b in beliefs:
+        t = len(enc.encode(b))
+        if used_so_far + t > budget:
+            break
+        kept.append(b)
+        used_so_far += t
+    return kept
+
+
+BATCH_SIZE=250
+experiment_type = config['experiment_type']
+
+llm_base = config['llm'].rsplit('/', 1)[-1]
+results_directory = config['results_directory']
+
+rule all:
+    input: 
+        expand(
+            get_path(f"{results_directory}/{llm_base}/{llm_base}_{{experiment_type}}.csv"),
+            experiment_type = [experiment_type]
+        )
+
+rule data_split:
+    input:
+        processed_ddo_df=config['processed_ddo_df'],
+        users_df=config['users_pkl'],
+        debates_df=config['debates_pkl']
+    output:
+        train_test_split = get_path("data/derived/ablation_split.pkl"),
+    script:
+        get_path("models/data_split/data_split.py")
+
+checkpoint batch_rows:
+    input: 
+        get_path(config[config['split_to_use']])
+    output:
+        directory(get_path("results/test_batches"))
+    run:
+        df = pd.read_pickle(input[0])
+        # filter out context beliefs
+        test_df = df[df['belief_type'] == 'test']
+
+        if experiment_type == 'blind':
+            beliefs = test_df[['debate_title', 'belief_statement', 'category']].drop_duplicates()
+        elif experiment_type == 'beliefs_demographics':
+
+            context_df = df[df['belief_type'] == 'context']
+
+            # Aggregate all context beliefs per user
+            user_contexts = (
+                context_df.groupby('username')['belief_statement']
+                .apply(list)
+                .reset_index(name='context_beliefs')
+            )
+            # Merge context beliefs into test beliefs
+            merged_df = test_df.merge(user_contexts, on='username', how='left')
+            beliefs = merged_df[['username','debate_title', 'belief_statement', 'category', 'context_beliefs', 'description', 'gender', 'education', 'ethnicity', 'income', 'political_ideology', 'relationship', 'religious_ideology']]
+
+        elif experiment_type == 'context_beliefs':
+            # include context beliefs if we are doing a belief run
+            context_df = df[df['belief_type'] == 'context']
+
+            # Aggregate all context beliefs per user
+            user_contexts = (
+                context_df.groupby('username')['belief_statement']
+                .apply(list)
+                .reset_index(name='context_beliefs')
+            )
+            # Merge context beliefs into test beliefs
+            merged_df = test_df.merge(user_contexts, on='username', how='left')
+            beliefs = merged_df[['username','debate_title', 'belief_statement', 'category', 'context_beliefs', ]]
+
+        elif experiment_type == 'demographics':
+            beliefs = test_df[['username','debate_title', 'belief_statement', 'category', 'description', 'gender', 'education', 'ethnicity', 'income', 'political_ideology', 'relationship', 'religious_ideology']]
+
+        os.makedirs(output[0], exist_ok=True)
+        for batch_num in range(0, len(beliefs), BATCH_SIZE):
+            batch_rows = beliefs.iloc[batch_num:batch_num + BATCH_SIZE]
+            batch_rows.to_pickle(f"{output[0]}/batch_{batch_num}.pkl")
+
+rule predict_agreement:
+    input: 
+        get_path("results/test_batches/batch_{batch_num}.pkl")
+    output:
+        temp(get_path("results/processed/batch_{batch_num}.pkl"))
+    log:
+        get_path("logs/predict_agreement_{batch_num}.log")
+    run:
+        try: 
+            from models.belief_predictor import get_predictor
+            predictor = get_predictor()  # Reuse existing instance
+            batch_df = pd.read_pickle(input[0])
+            batch_df['prediction'] = None
+            batch_df['reasoning'] = None
+            demographics = ""
+            
+            for idx in batch_df.index:
+                try:
+                    row = batch_df.loc[idx]
+                    belief = row['belief_statement']
+                    proposition = belief.split(": ", 1)[1]
+
+                    if experiment_type == 'beliefs_demographics':
+                        # Create demographic string from available fields
+                        demo_fields = ['description', 'gender', 'education', 'ethnicity', 'income',
+                                    'political_ideology', 'relationship', 'religious_ideology']
+                        
+                        demographics = "\n".join(
+                            f"{field}: {row[field]}" 
+                            for field in demo_fields 
+                        )
+                    
+                        batch_df.at[idx, 'context_beliefs'] = truncate_beliefs(row['context_beliefs'], proposition, demographics)
+                        prediction_obj = predictor(proposition=proposition, known_beliefs=batch_df.at[idx,'context_beliefs'], background=demographics)
+                    elif experiment_type == 'demographics':
+                        # Create demographic string from available fields
+                        demo_fields = ['description', 'gender', 'education', 'ethnicity', 'income',
+                                    'political_ideology', 'relationship', 'religious_ideology']
+                        
+                        demographics = "\n".join(
+                            f"{field}: {row[field]}" 
+                            for field in demo_fields 
+                        )
+                        
+                        prediction_obj = predictor(proposition=proposition, background=demographics)
+                    
+                    elif experiment_type == 'context_beliefs':
+
+                        batch_df.at[idx, 'context_beliefs'] = truncate_beliefs(row['context_beliefs'], proposition)
+                        prediction_obj = predictor(proposition=proposition, known_beliefs=batch_df.at[idx,'context_beliefs'])
+                        
+                    else:
+                        prediction_obj = predictor(proposition = proposition) # blind unless otherwise specified
+                
+                    batch_df.loc[idx, 'prediction'] = bool(prediction_obj.prediction)
+                    batch_df.loc[idx, 'reasoning'] = str(prediction_obj.reasoning)
+                    # dspy.inspect_history(n=1)
+                except Exception as e:
+                    print(f"PREDICTION ERROR for index {idx}: {str(e)}", file=sys.stderr)
+                    batch_df.loc[idx, 'prediction'] = f"ERROR parsing response: {str(e)[:50]}"
+                    batch_df.loc[idx, 'reasoning'] = f"ERROR parsing response: {str(e)[:50]}"
+                
+            batch_df.to_pickle(output[0])
+
+        except Exception as e:
+            print(f"PREDICTOR INITIALIZATION ERROR: {str(e)}")
+            pd.DataFrame().to_pickle(output[0])
+            raise
+
+rule merge_results:
+    input:
+        lambda wildcards: expand(
+            get_path("results/processed/batch_{batch_num}.pkl"),
+            batch_num=[f.split("_")[1][:-4] for f in os.listdir(checkpoints.batch_rows.get().output[0]) if f.endswith(".pkl")]
+        )
+    output:
+        expand(
+            get_path(f"{results_directory}/{llm_base}/{llm_base}_{{experiment_type}}.csv"),
+            experiment_type = [experiment_type]
+        )
+    run:
+        os.makedirs(os.path.dirname(output[0]), exist_ok=True)
+        all_dfs = [pd.read_pickle(f) for f in input]
+        pd.concat(all_dfs).to_csv(output[0], index=False)
