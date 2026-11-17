@@ -109,3 +109,5 @@ results/processed
 results/test_batches
 
 .snakemake
+# uv virtual environment
+.venv/
