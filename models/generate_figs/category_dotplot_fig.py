@@ -59,13 +59,16 @@ CHANCE = 0.5          # stems start here: roughly the macro F1 of random guessin
 XLIM = (0.30, 0.75)   # shared by both figures so they can be compared directly
 SHOW_COUNTS = True    # append the number of test beliefs to each category label
 # Domain classification, fixed independently of the results. Identity-linked:
-# categories whose debates mainly concern contested political, religious or
-# moral questions tied to group identity. Science, Health, Education and News
-# mix such debates with others and are classed as "other".
-IDENTITY_LINKED = {"Politics", "Religion", "Society", "Philosophy", "Economics"}
-OTHER = {"Science", "Health", "Education", "News", "Miscellaneous", "People",
-         "Technology", "Entertainment", "Sports", "Games", "Funny", "Arts", "Music",
-         "Movies", "TV", "Places-Travel", "Cars", "Fashion"}
+# categories whose debates mainly or often concern contested political,
+# religious or moral questions tied to group identity. Core: Politics,
+# Religion, Society, Philosophy, Economics. Also included because they carry
+# many such debates: Science (evolution, climate change), Health (abortion,
+# drug policy, vaccines), Education (religion and curricula in schools) and
+# News (current political events).
+IDENTITY_LINKED = {"Politics", "Religion", "Society", "Philosophy", "Economics",
+                   "Science", "Health", "Education", "News"}
+OTHER = {"Miscellaneous", "People", "Technology", "Entertainment", "Sports", "Games",
+         "Funny", "Arts", "Music", "Movies", "TV", "Places-Travel", "Cars", "Fashion"}
 PANELS = (  # (group, file suffix, title); same title pattern as Figure 4
     ("identity_linked", "identity_linked", "Macro F1 by Category ({agg}):\nIdentity-Linked Domains"),
     ("other", "other", "Macro F1 by Category ({agg}):\nOther Domains"),
