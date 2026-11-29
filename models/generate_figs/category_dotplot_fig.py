@@ -1,20 +1,21 @@
 #!/usr/bin/env python3
-"""Macro F1 by category and condition, split by the majority-stance baseline.
+"""Macro F1 by category and condition, split by domain type.
 
 Replaces the stacked bar figures (Figures 2 and 3). For each category, a
 horizontal lollipop shows the macro F1 of every prompt condition, and a tick
-marks the majority-stance baseline. Categories go in the upper panel if any
-condition's observed macro F1 is above the baseline; otherwise they go in the
-lower panel. The split uses point estimates only. The paired user-level
-bootstrap (best condition with prior stances vs. baseline) is still computed
-and written to the CSV, but it does not affect the figure.
+marks the majority-stance baseline. Categories are split into two panels by a
+fixed classification (DOMAIN_GROUPS) defined before plotting, not by the
+results: identity-linked domains and other domains. The figure shows point
+estimates only. The paired user-level bootstrap (best condition with prior
+stances vs. baseline) is still computed and written to the CSV, but it does
+not affect the figure.
 
     --agg mean      mean of the individual models (Figure 2)
     --agg ensemble  majority vote of the models (Figure 3)
     --agg both      both figures (default)
 
-Each panel is saved as its own PDF (<stem>_above_baseline.pdf and
-<stem>_not_above_baseline.pdf), and every number drawn is written to <stem>.csv.
+Each panel is saved as its own PDF (<stem>_identity_linked.pdf and
+<stem>_other.pdf), and every number drawn is written to <stem>.csv.
 
 Usage:
     python models/generate_figs/category_dotplot_fig.py [--agg both]
@@ -57,9 +58,17 @@ CATEGORY_LABELS = {OVERALL: "Overall", "Places-Travel": "Places/Travel"}
 CHANCE = 0.5          # stems start here: roughly the macro F1 of random guessing
 XLIM = (0.30, 0.75)   # shared by both figures so they can be compared directly
 SHOW_COUNTS = True    # append the number of test beliefs to each category label
-PANEL_TITLES = (  # same pattern as the Figure 4 titles
-    "Macro F1 by Category ({agg}):\nAt Least One Condition Above the Majority-Stance Baseline",
-    "Macro F1 by Category ({agg}):\nNo Condition Above the Majority-Stance Baseline",
+# Domain classification, fixed independently of the results. Identity-linked:
+# categories whose debates mainly concern contested political, religious or
+# moral questions tied to group identity. Science, Health, Education and News
+# mix such debates with others and are classed as "other".
+IDENTITY_LINKED = {"Politics", "Religion", "Society", "Philosophy", "Economics"}
+OTHER = {"Science", "Health", "Education", "News", "Miscellaneous", "People",
+         "Technology", "Entertainment", "Sports", "Games", "Funny", "Arts", "Music",
+         "Movies", "TV", "Places-Travel", "Cars", "Fashion"}
+PANELS = (  # (group, file suffix, title); same title pattern as Figure 4
+    ("identity_linked", "identity_linked", "Macro F1 by Category ({agg}):\nIdentity-Linked Domains"),
+    ("other", "other", "Macro F1 by Category ({agg}):\nOther Domains"),
 )
 AGG_NAMES = {"mean": "Mean", "ensemble": "Ensemble"}
 BASELINE_STYLE = {"color": "black", "linewidth": 0.8, "label": "Majority-stance baseline"}
@@ -157,9 +166,18 @@ def analyze(test: pd.DataFrame, preds: dict, n_boot: int, seed: int, correction:
         out["beats_baseline"] = out["ci_low"] > 0
     scores = out[[f"f1_{c}" for c in CONDITIONS]]
     out["best_overall_condition"] = scores.idxmax(axis=1).str[3:]
-    # Panel rule for the figure: any condition's point estimate above the baseline.
     out["any_above_baseline"] = scores.max(axis=1) > out["f1_baseline"]
+    out["domain_group"] = out["category"].map(domain_group)
     return out
+
+
+def domain_group(category: str) -> str:
+    """Panel for a category; Overall goes at the top of the first panel."""
+    if category == OVERALL or category in IDENTITY_LINKED:
+        return "identity_linked"
+    if category in OTHER:
+        return "other"
+    raise ValueError(f"Category {category!r} is not in IDENTITY_LINKED or OTHER")
 
 
 # ---------------------------------------------------------------------------
@@ -240,13 +258,12 @@ def plot_panel(df: pd.DataFrame, title: str, out_path: Path) -> None:
 
 
 def plot(results: pd.DataFrame, agg: str, out_dir: Path, stem: str) -> list:
-    """Write <stem>_above_baseline.pdf and <stem>_not_above_baseline.pdf."""
-    above = results["any_above_baseline"].astype(bool)
+    """Write one PDF per domain group (see PANELS); return the paths."""
     paths = []
-    for mask, title, suffix in ((above, PANEL_TITLES[0], "above_baseline"),
-                                (~above, PANEL_TITLES[1], "not_above_baseline")):
+    for group, suffix, title in PANELS:
         path = out_dir / f"{stem}_{suffix}.pdf"
-        plot_panel(results[mask], title.format(agg=AGG_NAMES[agg]), path)
+        plot_panel(results[results["domain_group"] == group],
+                   title.format(agg=AGG_NAMES[agg]), path)
         paths.append(path)
     return paths
 
@@ -265,11 +282,13 @@ def summarize(results: pd.DataFrame, agg: str) -> None:
     is_cat = results["category"] != OVERALL
     n_cat = is_cat.sum()
     n_yes = (results["beats_baseline"] & is_cat).sum()
-    n_above = (results["any_above_baseline"] & is_cat).sum()
     print(f"Categories beating the baseline (bootstrap, CSV only): {n_yes}/{n_cat}")
-    print(f"Categories with any condition above the baseline (figure panels): {n_above}/{n_cat}")
-    below = results.loc[is_cat & ~results["any_above_baseline"], "category"].tolist()
-    print(f"  Lower panel: {', '.join(below) if below else '(none)'}")
+    for group, _, _ in PANELS:
+        in_group = is_cat & (results["domain_group"] == group)
+        beats = (in_group & results["beats_baseline"]).sum()
+        above = (in_group & results["any_above_baseline"]).sum()
+        print(f"  {group}: {in_group.sum()} categories; any condition above baseline "
+              f"{above}; beat baseline (bootstrap) {beats}")
 
 
 def main():
