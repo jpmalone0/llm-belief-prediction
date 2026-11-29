@@ -61,7 +61,7 @@ PANEL_TITLES = (  # same pattern as the Figure 4 titles
     "Macro F1 by Category ({agg}):\nLLMs Do Not Outperform the Majority-Stance Baseline",
 )
 AGG_NAMES = {"mean": "Mean", "ensemble": "Ensemble"}
-BASELINE_STYLE = {"color": "black", "linewidth": 1.4, "label": "Majority-stance baseline"}
+BASELINE_STYLE = {"color": "black", "linewidth": 0.8, "label": "Majority-stance baseline"}
 # Shared with the Figure 4 scripts (mean/ensemble_statistical_significance.py).
 RC_PARAMS = {"font.family": "cmr10", "axes.unicode_minus": False, "font.size": 8,
              "mathtext.fontset": "cm", "axes.formatter.use_mathtext": True}
