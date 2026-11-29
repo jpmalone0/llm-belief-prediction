@@ -56,10 +56,15 @@ CATEGORY_LABELS = {OVERALL: "Overall", "Places-Travel": "Places/Travel"}
 CHANCE = 0.5          # stems start here: roughly the macro F1 of random guessing
 XLIM = (0.30, 0.75)   # shared by both figures so they can be compared directly
 SHOW_COUNTS = True    # append the number of test beliefs to each category label
-PANEL_TITLES = (
-    "LLMs outperform the majority-stance baseline",
-    "LLMs do not outperform the majority-stance baseline",
+PANEL_TITLES = (  # same pattern as the Figure 4 titles
+    "Macro F1 by Category ({agg}):\nLLMs Outperform the Majority-Stance Baseline",
+    "Macro F1 by Category ({agg}):\nLLMs Do Not Outperform the Majority-Stance Baseline",
 )
+AGG_NAMES = {"mean": "Mean", "ensemble": "Ensemble"}
+BASELINE_STYLE = {"color": "black", "linewidth": 1.4, "label": "Majority-stance baseline"}
+# Shared with the Figure 4 scripts (mean/ensemble_statistical_significance.py).
+RC_PARAMS = {"font.family": "cmr10", "axes.unicode_minus": False, "font.size": 8,
+             "mathtext.fontset": "cm", "axes.formatter.use_mathtext": True}
 
 
 # ---------------------------------------------------------------------------
@@ -182,25 +187,27 @@ def draw_panel(ax, df: pd.DataFrame, title: str) -> None:
             ax.plot([CHANCE, x], [y0 + dy] * 2, color=stem, linewidth=0.8, zorder=1)
             ax.plot(x, y0 + dy, marker=s["marker"], markersize=3.6, color=s["color"],
                     markeredgecolor="black", markeredgewidth=0.4, linestyle="none", zorder=2)
+        # Majority-stance baseline: a tick spanning the category's row.
+        b = row["f1_baseline"]
+        ax.plot([b, b], [y0 - 0.42, y0 + 0.42], color=BASELINE_STYLE["color"],
+                linewidth=BASELINE_STYLE["linewidth"], solid_capstyle="butt", zorder=3)
     if (df["category"] == OVERALL).any():
         ax.axhline(-0.5, color="black", linewidth=0.5)
 
     ax.set_yticks(-np.arange(len(df)))
-    ax.set_yticklabels([category_label(r) for _, r in df.iterrows()], fontsize=7.5)
+    ax.set_yticklabels([category_label(r) for _, r in df.iterrows()])
     ax.set_ylim(-len(df) + 0.5, 0.5)
     ax.axvline(CHANCE, color="black", linewidth=0.6)
-    ax.set_title(title, fontsize=8.5, loc="left")
+    ax.set_title(title, fontsize=8, pad=10, loc="center")
     ax.grid(axis="x", linestyle=":", alpha=0.5)
     ax.tick_params(axis="y", length=0)
-    ax.tick_params(axis="x", labelsize=7.5)
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
 
 
 def plot_panel(df: pd.DataFrame, title: str, out_path: Path) -> None:
     """One panel per PDF, so each can be placed as its own subfigure."""
-    plt.rcParams.update({"font.family": "cmr10", "axes.unicode_minus": False,
-                         "mathtext.fontset": "cm", "axes.formatter.use_mathtext": True})
+    plt.rcParams.update(RC_PARAMS)
     scores = df[[f"f1_{c}" for c in CONDITIONS]]
     if len(df) and (scores.min().min() < XLIM[0] or scores.max().max() > XLIM[1]):
         raise ValueError(f"Scores fall outside XLIM {XLIM}; widen it")
@@ -209,15 +216,18 @@ def plot_panel(df: pd.DataFrame, title: str, out_path: Path) -> None:
     fig, ax = plt.subplots(figsize=(5.5, fig_height))
     draw_panel(ax, df, title)
     ax.set_xlim(*XLIM)
-    ax.set_xlabel("Macro F1 score", fontsize=8.5)
+    ax.set_xlabel("Macro F1 score")
 
-    # Legend sits just above the panel title; the caption carries the figure
-    # title, as the journal expects.
+    # Legend sits just above the two-line panel title.
     handles = [Line2D([], [], marker=STYLE[c]["marker"], color=STYLE[c]["color"],
                       markeredgecolor="black", markeredgewidth=0.4, markersize=4.5,
                       linewidth=0.8, label=STYLE[c]["label"]) for c in CONDITIONS]
-    top_edge = ax.get_position().y1 + 0.28 / fig_height
-    fig.legend(handles=handles, loc="lower center", ncol=4, fontsize=7.5, frameon=False,
+    handles.append(Line2D([], [], marker="|", markersize=8, linestyle="none",
+                          color=BASELINE_STYLE["color"],
+                          markeredgewidth=BASELINE_STYLE["linewidth"],
+                          label=BASELINE_STYLE["label"]))
+    top_edge = ax.get_position().y1 + 0.45 / fig_height
+    fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False,
                bbox_to_anchor=(0.5, top_edge), handletextpad=0.4, columnspacing=1.2)
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -225,14 +235,14 @@ def plot_panel(df: pd.DataFrame, title: str, out_path: Path) -> None:
     plt.close(fig)
 
 
-def plot(results: pd.DataFrame, out_dir: Path, stem: str) -> list:
+def plot(results: pd.DataFrame, agg: str, out_dir: Path, stem: str) -> list:
     """Write <stem>_outperform.pdf and <stem>_no_outperform.pdf; return the paths."""
     beats = results["beats_baseline"].astype(bool)
     paths = []
     for mask, title, suffix in ((beats, PANEL_TITLES[0], "outperform"),
                                 (~beats, PANEL_TITLES[1], "no_outperform")):
         path = out_dir / f"{stem}_{suffix}.pdf"
-        plot_panel(results[mask], title, path)
+        plot_panel(results[mask], title.format(agg=AGG_NAMES[agg]), path)
         paths.append(path)
     return paths
 
@@ -277,7 +287,7 @@ def main():
         results = analyze(test, preds, args.n_boot, args.seed, args.correction)
         stem = f"category_dotplot_{agg}"
         results.to_csv(out_dir / f"{stem}.csv", index=False)
-        paths = plot(results, out_dir, stem)
+        paths = plot(results, agg, out_dir, stem)
         summarize(results, agg)
         for path in paths + [out_dir / f"{stem}.csv"]:
             print(f"Saved {path}")
