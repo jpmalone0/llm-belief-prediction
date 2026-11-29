@@ -1,14 +1,10 @@
-"""Majority-stance baseline.
-
-Predicts each test belief from the user's overall tendency to agree: if most
-of a user's context beliefs are "agree", predict agree, otherwise disagree.
-This baseline uses no information about which propositions the user agreed
-with, so an LLM that beats it is using more than the user's agree rate.
+"""Print macro F1 of the majority-stance baseline, overall and by category.
 
 Usage:
     python models/explore_data/majority_stance_baseline.py [split_file]
 
 split_file defaults to data/derived/ablation_split.pkl (.pkl or .csv).
+See libs/baseline.py for the definition of the baseline.
 """
 import sys
 from pathlib import Path
@@ -19,15 +15,10 @@ script_dir = Path(__file__).resolve().parent
 project_root = script_dir.parent.parent
 sys.path.insert(0, str(project_root))
 
-from libs.evaluation_metrics import adjusted_macro_f1, parse_stance_labels
+from libs.baseline import load_split, majority_stance_predictions
+from libs.evaluation_metrics import adjusted_macro_f1
 
 DEFAULT_SPLIT = project_root / "data" / "derived" / "ablation_split.pkl"
-
-
-def load_split(path: Path) -> pd.DataFrame:
-    if path.suffix == ".pkl":
-        return pd.read_pickle(path)
-    return pd.read_csv(path)
 
 
 def score(labels: pd.Series, preds: pd.Series) -> float:
@@ -43,29 +34,12 @@ def score(labels: pd.Series, preds: pd.Series) -> float:
 
 def main():
     split_path = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_SPLIT
-    df = load_split(split_path)
-    df["label"] = parse_stance_labels(df)
-
-    context = df[df["belief_type"] == "context"]
-    test = df[df["belief_type"] == "test"].copy()
-
-    # Ties and users without context beliefs fall back to the global majority.
-    global_agree = (context["label"] == "agree").mean() >= 0.5
-    agree_rate = (
-        context.assign(is_agree=context["label"] == "agree")
-        .groupby("username")["is_agree"]
-        .mean()
-    )
-    test["agree_rate"] = test["username"].map(agree_rate)
-    test["pred"] = test["agree_rate"].apply(
-        lambda r: global_agree if pd.isna(r) or r == 0.5 else r > 0.5
-    )
+    test = majority_stance_predictions(load_split(split_path))
     test["category"] = test["category"].astype(str).str.strip()
 
     print(f"Split: {split_path}")
     print(f"Test beliefs: {len(test)}  Users: {test['username'].nunique()}")
-    print(f"Test agree share: {(test['label'] == 'agree').mean():.3f}")
-    print(f"Global majority class (context): {'agree' if global_agree else 'disagree'}\n")
+    print(f"Test agree share: {(test['label'] == 'agree').mean():.3f}\n")
 
     always_agree = pd.Series(True, index=test.index)
     print(f"{'Category':<20} {'N':>6} {'Agree':>6} {'Majority':>9} {'AlwaysAgree':>12}")
