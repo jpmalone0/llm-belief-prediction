@@ -2,18 +2,19 @@
 """Macro F1 by category and condition, split by the majority-stance baseline.
 
 Replaces the stacked bar figures (Figures 2 and 3). For each category, a
-horizontal lollipop shows the macro F1 of every prompt condition. Categories
-go in the upper panel if the best condition that includes prior stances
-(context beliefs, or beliefs + demographics) outperforms the majority-stance
-baseline, judged by a paired user-level bootstrap; otherwise they go in the
-lower panel.
+horizontal lollipop shows the macro F1 of every prompt condition, and a tick
+marks the majority-stance baseline. Categories go in the upper panel if any
+condition's observed macro F1 is above the baseline; otherwise they go in the
+lower panel. The split uses point estimates only. The paired user-level
+bootstrap (best condition with prior stances vs. baseline) is still computed
+and written to the CSV, but it does not affect the figure.
 
     --agg mean      mean of the individual models (Figure 2)
     --agg ensemble  majority vote of the models (Figure 3)
     --agg both      both figures (default)
 
-Each panel is saved as its own PDF (<stem>_outperform.pdf and
-<stem>_no_outperform.pdf), and every number drawn is written to <stem>.csv.
+Each panel is saved as its own PDF (<stem>_above_baseline.pdf and
+<stem>_not_above_baseline.pdf), and every number drawn is written to <stem>.csv.
 
 Usage:
     python models/generate_figs/category_dotplot_fig.py [--agg both]
@@ -57,8 +58,8 @@ CHANCE = 0.5          # stems start here: roughly the macro F1 of random guessin
 XLIM = (0.30, 0.75)   # shared by both figures so they can be compared directly
 SHOW_COUNTS = True    # append the number of test beliefs to each category label
 PANEL_TITLES = (  # same pattern as the Figure 4 titles
-    "Macro F1 by Category ({agg}):\nLLMs Outperform the Majority-Stance Baseline",
-    "Macro F1 by Category ({agg}):\nLLMs Do Not Outperform the Majority-Stance Baseline",
+    "Macro F1 by Category ({agg}):\nAt Least One Condition Above the Majority-Stance Baseline",
+    "Macro F1 by Category ({agg}):\nNo Condition Above the Majority-Stance Baseline",
 )
 AGG_NAMES = {"mean": "Mean", "ensemble": "Ensemble"}
 BASELINE_STYLE = {"color": "black", "linewidth": 0.8, "label": "Majority-stance baseline"}
@@ -154,7 +155,10 @@ def analyze(test: pd.DataFrame, preds: dict, n_boot: int, seed: int, correction:
         out.loc[~is_cat, "beats_baseline"] = out.loc[~is_cat, "ci_low"] > 0
     else:
         out["beats_baseline"] = out["ci_low"] > 0
-    out["best_overall_condition"] = out[[f"f1_{c}" for c in CONDITIONS]].idxmax(axis=1).str[3:]
+    scores = out[[f"f1_{c}" for c in CONDITIONS]]
+    out["best_overall_condition"] = scores.idxmax(axis=1).str[3:]
+    # Panel rule for the figure: any condition's point estimate above the baseline.
+    out["any_above_baseline"] = scores.max(axis=1) > out["f1_baseline"]
     return out
 
 
@@ -236,11 +240,11 @@ def plot_panel(df: pd.DataFrame, title: str, out_path: Path) -> None:
 
 
 def plot(results: pd.DataFrame, agg: str, out_dir: Path, stem: str) -> list:
-    """Write <stem>_outperform.pdf and <stem>_no_outperform.pdf; return the paths."""
-    beats = results["beats_baseline"].astype(bool)
+    """Write <stem>_above_baseline.pdf and <stem>_not_above_baseline.pdf."""
+    above = results["any_above_baseline"].astype(bool)
     paths = []
-    for mask, title, suffix in ((beats, PANEL_TITLES[0], "outperform"),
-                                (~beats, PANEL_TITLES[1], "no_outperform")):
+    for mask, title, suffix in ((above, PANEL_TITLES[0], "above_baseline"),
+                                (~above, PANEL_TITLES[1], "not_above_baseline")):
         path = out_dir / f"{stem}_{suffix}.pdf"
         plot_panel(results[mask], title.format(agg=AGG_NAMES[agg]), path)
         paths.append(path)
@@ -258,9 +262,14 @@ def summarize(results: pd.DataFrame, agg: str) -> None:
               f"{best:>7.3f}{r['f1_baseline']:>7.3f}{r['diff_vs_baseline']:>+7.3f}"
               f"  [{r['ci_low']:+.3f}, {r['ci_high']:+.3f}]{r['p']:>7.3f}"
               f"{r['p_holm']:>8.3f}  {'yes' if r['beats_baseline'] else 'no'}")
-    n_cat = (results["category"] != OVERALL).sum()
-    n_yes = (results["beats_baseline"] & (results["category"] != OVERALL)).sum()
-    print(f"Categories beating the baseline: {n_yes}/{n_cat}")
+    is_cat = results["category"] != OVERALL
+    n_cat = is_cat.sum()
+    n_yes = (results["beats_baseline"] & is_cat).sum()
+    n_above = (results["any_above_baseline"] & is_cat).sum()
+    print(f"Categories beating the baseline (bootstrap, CSV only): {n_yes}/{n_cat}")
+    print(f"Categories with any condition above the baseline (figure panels): {n_above}/{n_cat}")
+    below = results.loc[is_cat & ~results["any_above_baseline"], "category"].tolist()
+    print(f"  Lower panel: {', '.join(below) if below else '(none)'}")
 
 
 def main():
