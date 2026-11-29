@@ -12,7 +12,8 @@ lower panel.
     --agg ensemble  majority vote of the models (Figure 3)
     --agg both      both figures (default)
 
-Every number drawn is written to a CSV next to the PDF.
+Each panel is saved as its own PDF (<stem>_outperform.pdf and
+<stem>_no_outperform.pdf), and every number drawn is written to <stem>.csv.
 
 Usage:
     python models/generate_figs/category_dotplot_fig.py [--agg both]
@@ -196,37 +197,44 @@ def draw_panel(ax, df: pd.DataFrame, title: str) -> None:
         ax.spines[side].set_visible(False)
 
 
-def plot(results: pd.DataFrame, agg: str, out_path: Path) -> None:
+def plot_panel(df: pd.DataFrame, title: str, out_path: Path) -> None:
+    """One panel per PDF, so each can be placed as its own subfigure."""
     plt.rcParams.update({"font.family": "cmr10", "axes.unicode_minus": False,
                          "mathtext.fontset": "cm", "axes.formatter.use_mathtext": True})
-    top = results[results["beats_baseline"]]
-    bottom = results[~results["beats_baseline"]]
-    heights = [max(len(top), 1), max(len(bottom), 1)]
-
-    fig_height = 0.34 * sum(heights) + 1.2
-    fig, axes = plt.subplots(2, 1, sharex=True, figsize=(5.5, fig_height),
-                             gridspec_kw={"height_ratios": heights, "hspace": 0.18})
-    for ax, df, title in zip(axes, (top, bottom), PANEL_TITLES):
-        draw_panel(ax, df, title)
-
-    scores = results[[f"f1_{c}" for c in CONDITIONS]]
-    if scores.min().min() < XLIM[0] or scores.max().max() > XLIM[1]:
+    scores = df[[f"f1_{c}" for c in CONDITIONS]]
+    if len(df) and (scores.min().min() < XLIM[0] or scores.max().max() > XLIM[1]):
         raise ValueError(f"Scores fall outside XLIM {XLIM}; widen it")
-    axes[-1].set_xlim(*XLIM)
-    axes[-1].set_xlabel("Macro F1 score", fontsize=8.5)
 
-    # Legend sits just above the first panel's title; the caption carries the
-    # figure title, as the journal expects.
+    fig_height = 0.34 * max(len(df), 1) + 1.0
+    fig, ax = plt.subplots(figsize=(5.5, fig_height))
+    draw_panel(ax, df, title)
+    ax.set_xlim(*XLIM)
+    ax.set_xlabel("Macro F1 score", fontsize=8.5)
+
+    # Legend sits just above the panel title; the caption carries the figure
+    # title, as the journal expects.
     handles = [Line2D([], [], marker=STYLE[c]["marker"], color=STYLE[c]["color"],
                       markeredgecolor="black", markeredgewidth=0.4, markersize=4.5,
                       linewidth=0.8, label=STYLE[c]["label"]) for c in CONDITIONS]
-    top_edge = axes[0].get_position().y1 + 0.28 / fig_height
+    top_edge = ax.get_position().y1 + 0.28 / fig_height
     fig.legend(handles=handles, loc="lower center", ncol=4, fontsize=7.5, frameon=False,
                bbox_to_anchor=(0.5, top_edge), handletextpad=0.4, columnspacing=1.2)
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, format="pdf", bbox_inches="tight")
     plt.close(fig)
+
+
+def plot(results: pd.DataFrame, out_dir: Path, stem: str) -> list:
+    """Write <stem>_outperform.pdf and <stem>_no_outperform.pdf; return the paths."""
+    beats = results["beats_baseline"].astype(bool)
+    paths = []
+    for mask, title, suffix in ((beats, PANEL_TITLES[0], "outperform"),
+                                (~beats, PANEL_TITLES[1], "no_outperform")):
+        path = out_dir / f"{stem}_{suffix}.pdf"
+        plot_panel(results[mask], title, path)
+        paths.append(path)
+    return paths
 
 
 # ---------------------------------------------------------------------------
@@ -261,7 +269,7 @@ def main():
 
     out_dir = args.out_dir or args.results_dir / "figures"
     out_dir.mkdir(parents=True, exist_ok=True)
-    test =majority_stance_predictions(load_split(args.split))
+    test = majority_stance_predictions(load_split(args.split))
     aggs = ["mean", "ensemble"] if args.agg == "both" else [args.agg]
 
     for agg in aggs:
@@ -269,9 +277,10 @@ def main():
         results = analyze(test, preds, args.n_boot, args.seed, args.correction)
         stem = f"category_dotplot_{agg}"
         results.to_csv(out_dir / f"{stem}.csv", index=False)
-        plot(results, agg, out_dir / f"{stem}.pdf")
+        paths = plot(results, out_dir, stem)
         summarize(results, agg)
-        print(f"Saved {out_dir / stem}.pdf and .csv")
+        for path in paths + [out_dir / f"{stem}.csv"]:
+            print(f"Saved {path}")
 
 
 if __name__ == "__main__":
