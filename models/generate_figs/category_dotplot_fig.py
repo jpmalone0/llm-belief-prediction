@@ -191,8 +191,15 @@ def plot_panel(df: pd.DataFrame, title: str, out_path: Path) -> None:
     if len(df) and (scores.min().min() < XLIM[0] or scores.max().max() > XLIM[1]):
         raise ValueError(f"Scores fall outside XLIM {XLIM}; widen it")
 
-    fig_height = 0.34 * max(len(df), 1) + 1.0
-    fig, ax = plt.subplots(figsize=(5.5, fig_height))
+    # Fixed margins (inches) instead of a tight bounding box, so every panel has
+    # the same width and its axes start at the same x position. Stacked panels
+    # in Figures 2 and 3 then line up exactly.
+    width, left, right, bottom, top = 5.8, 1.45, 0.25, 0.45, 1.05
+    ax_height = 0.34 * max(len(df), 1)
+    fig_height = bottom + ax_height + top
+    fig = plt.figure(figsize=(width, fig_height))
+    ax = fig.add_axes([left / width, bottom / fig_height,
+                       (width - left - right) / width, ax_height / fig_height])
     draw_panel(ax, df, title)
     ax.set_xlim(*XLIM)
     ax.set_xlabel("Macro F1 score")
@@ -210,7 +217,7 @@ def plot_panel(df: pd.DataFrame, title: str, out_path: Path) -> None:
                bbox_to_anchor=(0.5, top_edge), handletextpad=0.4, columnspacing=1.2)
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_path, format="pdf", bbox_inches="tight", metadata={"CreationDate": None})
+    fig.savefig(out_path, format="pdf", metadata={"CreationDate": None})
     plt.close(fig)
 
 
