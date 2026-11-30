@@ -367,25 +367,31 @@ False
 \section{Results}\label{sec:results} %{{{
 
 We aggregate LLM performance using two methods: the mean of individual model scores, which captures typical model behavior, and a majority vote across all LLMs on each prediction, which provides a consensus-based measure.
-Figure~\ref{fig:categorical_stacked_chart} shows mean performance across the \numLLMs{} LLMs by belief category and input condition (precise values in Table~\ref{tab:mean_category_f1_results}, \S\ref{sec:additional_results}).
-Figure~\ref{fig:ensemble_categorical_stacked_chart} shows majority-vote performance (Table~\ref{tab:ensemble_category_f1_results}, \S\ref{sec:additional_results}).
+Figures~\ref{fig:category_identity_linked} and~\ref{fig:category_other} show performance by belief category and input condition for identity-linked and other domains, for the mean across the \numLLMs{} LLMs (panel a; precise values in Table~\ref{tab:mean_category_f1_results}, \S\ref{sec:additional_results}) and for the majority vote (panel b; Table~\ref{tab:ensemble_category_f1_results}).
+% TODO(revision): the sentence below and the three-group list after the figures describe the old stacked-bar figures; rewrite for the domain split and baseline.
 We organize categories into three groups based on which input condition achieved the highest macro F1 score.
 
 \begin{figure}[!htbp]
     \centering
-    \includegraphics[width=1\textwidth]{Figures/categorical_stacked_chart.pdf}
-    \caption{The mean macro F1 scores across models for each prompt setting and belief category separated into three distinct groups based on each category's top-performing experiment setting}
-    \label{fig:categorical_stacked_chart}
+    \includegraphics{Figures/category_dotplot_identity_linked.pdf}
+    \caption{Macro F1 by category and input condition for identity-linked domains, categories whose debates mainly or often concern contested political, religious or moral questions, for (a) the mean of the \numLLMs{} LLMs and (b) their majority vote.
+    Each stem shows one condition and starts at 0.5, roughly the score of random guessing.
+    The vertical tick marks the majority-stance baseline, which predicts each user's majority stance among their context beliefs.
+    The top row pools all categories in the figure; numbers in parentheses are the number of test beliefs.
+    Categories are ordered by the best condition in (a)}
+    \label{fig:category_identity_linked}
 \end{figure}
 
 \begin{figure}[!htbp]
     \centering
-    \includegraphics[width=1\textwidth]{Figures/ensemble_categorical_stacked_chart.pdf}
-    \caption{The macro F1 scores when models participate in a majority vote for each prompt setting and belief category separated into three distinct groups based on each category's top-performing experiment setting}
-    \label{fig:ensemble_categorical_stacked_chart}
+    \includegraphics{Figures/category_dotplot_other.pdf}
+    \caption{Macro F1 by category and input condition for the remaining (non-identity-linked) domains, for (a) the mean of the \numLLMs{} LLMs and (b) their majority vote.
+    Stems, baseline ticks and the pooled top row are as in Figure~\ref{fig:category_identity_linked}}
+    \label{fig:category_other}
 \end{figure}
 
-Figures~\ref{fig:categorical_stacked_chart} and~\ref{fig:ensemble_categorical_stacked_chart} reveal three groups based on top-performing input conditions:
+% TODO(revision): this three-group list describes the old stacked-bar figures.
+Figures~\ref{fig:category_identity_linked} and~\ref{fig:category_other} reveal three groups based on top-performing input conditions:
 \begin{itemize}
     \item \textbf{Group 1 (Demographics + Beliefs):} These categories perform best when provided both demographic attributes and context beliefs.
     Performance typically improves in the order blind $\rightarrow$ demographics $\rightarrow$ context beliefs $\rightarrow$ both, though some categories show demographics outperforming context beliefs or even underperforming the blind baseline.
@@ -403,6 +409,7 @@ In some cases, demographics even underperforms relative to the blind baseline (e
 At the category level, religious beliefs are predicted most accurately across both aggregation approaches.
 
 To quantify gains across experiment conditions, Figure~\ref{fig:relative_condition_improvement} presents the relative improvement in macro F1 scores between conditions.
+% TODO(revision): the bootstrap now resamples users, not observations, and points are observed differences; five comparisons lost significance (see results/figures/*_ablation_results.csv).
 For mean aggregation, we bootstrap observations and compute F1 scores for \emph{each} model on the resampled data, then average across models.
 95\% confidence intervals are derived from the distribution of these means over 10,000 resamples.
 For majority-vote aggregation, we bootstrap observations and compute F1 from the consensus predictions directly.
@@ -412,8 +419,8 @@ Moving from the blind baseline to demographics (Figures 4a, 4d) yields a consist
 
 \begin{figure}[!htbp]
     \centering
-    \includegraphics[width=1\textwidth]{Figures/combined_condition_improvement_fig.pdf}
-    \caption{Relative improvement in macro F1 scores across experimental conditions. Columns compare gains from (a, d) adding demographics to the blind baseline; (b, e) using context beliefs in place of demographics; and (c, f) using both demographics and context beliefs. The top row displays average individual model performance (mean), while the bottom row displays the majority vote (ensemble) performance. Error bars indicate 95\% confidence intervals obtained via bootstrapping with 10,000 resamples.
+    \includegraphics{Figures/fig4_condition_gains.pdf}
+    \caption{Relative improvement in macro F1 scores across experimental conditions. Columns compare gains from (a, d) adding demographics to the blind baseline; (b, e) using context beliefs in place of demographics; and (c, f) using both demographics and context beliefs. The top row displays average individual model performance (mean), while the bottom row displays the majority vote (ensemble) performance. Points show the observed difference in macro F1; error bars indicate 95\% confidence intervals from a paired bootstrap that resamples users (10,000 resamples).
     Statistical significance is indicated by black markers, whereas non-significant estimates are depicted in gray}
     \label{fig:relative_condition_improvement}
 \end{figure}
