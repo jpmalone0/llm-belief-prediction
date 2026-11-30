@@ -17,15 +17,15 @@ ensemble_statistical_significance.py, which resampled individual beliefs,
 used no random seed and plotted the mean of the bootstrap distribution
 instead of the observed difference.
 
-    --agg mean      mean of the individual models (top row of Figure 4)
-    --agg ensemble  majority vote of the models (bottom row)
-    --agg both      both (default)
+The figure is one matplotlib figure at its printed size (6.5 in wide, 8 pt
+text): rows are the mean of models and the majority vote, columns are the
+three comparisons, and category names appear once on the left.
 
-Outputs <agg>_ablation_<comparison>.pdf (one per comparison, as before) and
-<agg>_ablation_results.csv with every number plotted.
+Outputs fig4_condition_gains.pdf and <agg>_ablation_results.csv (mean and
+ensemble) with every number plotted.
 
 Usage:
-    python models/generate_figs/ablation_significance_fig.py [--agg both]
+    python models/generate_figs/ablation_significance_fig.py
         [--results-dir DIR] [--split FILE] [--out-dir DIR]
         [--n-boot 10000] [--seed 42]
 """
@@ -46,21 +46,22 @@ sys.path.insert(0, str(project_root))
 from libs.baseline import load_split
 from libs.bootstrap import paired_cluster_bootstrap
 from libs.config_loader import load_config
+from libs.figstyle import RC_PARAMS
 from libs.results_loader import load_predictions
 
 OVERALL = "__overall__"
-AGG_NAMES = {"mean": "Mean", "ensemble": "Ensemble"}
-# (file suffix, condition A, condition B, title, x limits): the gain of A over B.
+AGG_TITLES = {"mean": "Mean of Models", "ensemble": "Majority-Vote Ensemble"}
+CATEGORY_LABELS = {"Places-Travel": "Places/Travel"}
+PANEL_LABEL_FONT = {"family": "Times New Roman", "weight": "bold", "size": 10}
+# (id, condition A, condition B, column title, x limits, x ticks): gain of A over B.
 COMPARISONS = [
     ("demo_vs_blind", "demographics", "blind",
-     "Demographics over Blind", (-0.31, 0.31)),
+     "Demographics\nover Blind", (-0.31, 0.31), [-0.2, 0, 0.2]),
     ("ctx_vs_demo", "context_beliefs", "demographics",
-     "Context Beliefs over Demographics", (-0.31, 0.45)),
+     "Context Beliefs\nover Demographics", (-0.31, 0.45), [-0.2, 0, 0.2, 0.4]),
     ("syn_vs_ctx", "beliefs_demographics", "context_beliefs",
-     "Beliefs + Demographics over Context Beliefs", (-0.25, 0.25)),
+     "Beliefs + Demographics\nover Context Beliefs", (-0.25, 0.25), [-0.2, 0, 0.2]),
 ]
-# Kept from the original Figure 4 scripts.
-RC_PARAMS = {"font.family": "cmr10", "axes.unicode_minus": False, "font.size": 8}
 
 
 def analyze(test: pd.DataFrame, preds: dict, n_boot: int, seed: int) -> pd.DataFrame:
@@ -74,7 +75,7 @@ def analyze(test: pd.DataFrame, preds: dict, n_boot: int, seed: int) -> pd.DataF
 
     rows = []
     for name, mask in groups:
-        for suffix, cond_a, cond_b, _, _ in COMPARISONS:
+        for suffix, cond_a, cond_b, *_ in COMPARISONS:
             r = paired_cluster_bootstrap(is_agree[mask], users[mask],
                                          preds[cond_a][mask], preds[cond_b][mask],
                                          n_boot=n_boot, seed=seed)
@@ -87,34 +88,54 @@ def analyze(test: pd.DataFrame, preds: dict, n_boot: int, seed: int) -> pd.DataF
     return pd.DataFrame(rows)
 
 
-def plot_comparison(df: pd.DataFrame, title: str, x_limits: tuple, out_path: Path) -> None:
-    """One panel in the original Figure 4 style; df rows are categories in plot order."""
-    lo, hi = df["ci_low"].min(), df["ci_high"].max()
-    if lo < x_limits[0] or hi > x_limits[1]:
-        raise ValueError(f"{out_path.name}: intervals span [{lo:.3f}, {hi:.3f}], "
-                         f"outside x limits {x_limits}; widen them")
-
+def plot_figure(results: dict, out_path: Path) -> None:
+    """Rows: mean, ensemble. Columns: the three comparisons. Labels once on the left."""
     plt.rcParams.update(RC_PARAMS)
-    fig, ax = plt.subplots(figsize=(3.2, 3.2))
-    for i, (_, r) in enumerate(df.iterrows()):
-        color = "black" if r["significant"] else "gray"
-        ax.errorbar(r["diff"], i, xerr=[[r["diff"] - r["ci_low"]], [r["ci_high"] - r["diff"]]],
-                    fmt="o", color=color, capsize=0, elinewidth=0.5, markersize=2)
+    order = [c for c in results["mean"]["category"].unique() if c != OVERALL]
+    width, left, gap, right = 6.5, 1.05, 0.15, 0.1
+    top, row_gap, bottom, row = 0.55, 0.35, 0.42, 0.11
+    panel_h = row * len(order)
+    height = top + 2 * panel_h + row_gap + bottom
+    ax_w = (width - left - 2 * gap - right) / 3
 
-    ax.set_title(title, fontsize=8, pad=10, loc="center")
-    ax.set_xlabel(r"$\Delta$ Macro F1")
-    ax.axvline(0, color="black", linewidth=0.5, linestyle="-")
-    ax.grid(axis="x", linestyle=":", alpha=0.3)
-    ax.set_yticks(np.arange(len(df)))
-    ax.set_yticklabels(df["category"])
-    ax.invert_yaxis()
-    ax.set_xlim(x_limits)
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
+    for r, agg in enumerate(("mean", "ensemble")):
+        y0 = bottom + (1 - r) * (panel_h + row_gap)
+        df_all = results[agg].set_index(["comparison", "category"])
+        fig_y = (y0 + panel_h / 2) / height
+        if r == 0:
+            fig = plt.figure(figsize=(width, height))
+        fig.text(0.08 / width, fig_y, AGG_TITLES[agg], rotation=90, ha="center", va="center")
+        for c, (cid, _, _, title, x_limits, ticks) in enumerate(COMPARISONS):
+            x0 = left + c * (ax_w + gap)
+            ax = fig.add_axes([x0 / width, y0 / height, ax_w / width, panel_h / height])
+            df = df_all.loc[cid].loc[order]
+            lo, hi = df["ci_low"].min(), df["ci_high"].max()
+            if lo < x_limits[0] or hi > x_limits[1]:
+                raise ValueError(f"{agg}/{cid}: intervals span [{lo:.3f}, {hi:.3f}], "
+                                 f"outside x limits {x_limits}; widen them")
+            for i, (_, d) in enumerate(df.iterrows()):
+                color = "black" if d["significant"] else "gray"
+                ax.errorbar(d["diff"], i, xerr=[[d["diff"] - d["ci_low"]], [d["ci_high"] - d["diff"]]],
+                            fmt="o", color=color, capsize=0, elinewidth=0.6, markersize=2.5)
+            ax.axvline(0, color="black", linewidth=0.5)
+            ax.grid(axis="x", linestyle=":", alpha=0.3)
+            ax.set_xlim(x_limits)
+            ax.set_xticks(ticks)
+            ax.set_ylim(len(order) - 0.5, -0.5)
+            ax.set_yticks(np.arange(len(order)))
+            ax.set_yticklabels([CATEGORY_LABELS.get(o, o) for o in order] if c == 0 else [])
+            ax.tick_params(axis="y", length=2 if c == 0 else 0)
+            if r == 0:
+                ax.set_title(title, fontsize=8, pad=6)
+            else:
+                ax.set_xlabel(r"$\Delta$ Macro F1")
+            for side in ("top", "right"):
+                ax.spines[side].set_visible(False)
+            fig.text((x0 - 0.1) / width, (y0 + panel_h + 0.06) / height, "abcdef"[3 * r + c],
+                     fontdict=PANEL_LABEL_FONT, va="bottom")
 
-    plt.tight_layout()
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_path, format="pdf", bbox_inches="tight", metadata={"CreationDate": None})
+    fig.savefig(out_path, format="pdf", metadata={"CreationDate": None})
     plt.close(fig)
 
 
@@ -138,7 +159,6 @@ def summarize(results: pd.DataFrame, agg: str) -> None:
 def main():
     config = load_config(project_root / "workflow" / "config.yaml")
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--agg", choices=["mean", "ensemble", "both"], default="both")
     parser.add_argument("--results-dir", type=Path, default=Path(config["results_directory"]))
     parser.add_argument("--split", type=Path,
                         default=project_root / "data" / "derived" / "ablation_split.pkl")
@@ -152,21 +172,15 @@ def main():
     out_dir.mkdir(parents=True, exist_ok=True)
     split = load_split(args.split)
     test = split[split["belief_type"] == "test"].reset_index(drop=True)
-    aggs = ["mean", "ensemble"] if args.agg == "both" else [args.agg]
-
-    for agg in aggs:
+    results = {}
+    for agg in ("mean", "ensemble"):
         preds = load_predictions(args.results_dir, config["models"], agg, test)
-        results = analyze(test, preds, args.n_boot, args.seed)
-        results.to_csv(out_dir / f"{agg}_ablation_results.csv", index=False)
-        cats = results[results["category"] != OVERALL]
-        for suffix, _, _, title, x_limits in COMPARISONS:
-            df = cats[cats["comparison"] == suffix]
-            path = out_dir / f"{agg}_ablation_{suffix}.pdf"
-            plot_comparison(df, f"Relative Macro F1 Gain ({AGG_NAMES[agg]}):\n{title}",
-                            x_limits, path)
-            print(f"Saved {path}")
-        summarize(results, agg)
-
+        results[agg] = analyze(test, preds, args.n_boot, args.seed)
+        results[agg].to_csv(out_dir / f"{agg}_ablation_results.csv", index=False)
+        summarize(results[agg], agg)
+    path = out_dir / "fig4_condition_gains.pdf"
+    plot_figure(results, path)
+    print(f"Saved {path}")
 
 if __name__ == "__main__":
     main()
