@@ -54,6 +54,10 @@ OVERALL = "__overall__"
 AGG_TITLES = {"mean": "Mean of Models", "ensemble": "Majority-Vote Ensemble"}
 CATEGORY_LABELS = {"Places-Travel": "Places/Travel"}
 PANEL_LABEL_FONT = {"family": "Times New Roman", "weight": "bold", "size": 10}
+# How the identity-linked / other divider is drawn: "solid" (black line across each
+# panel), "dashed" (thin gray dashes across each panel), "faint" (light solid line
+# across each panel) or "axis" (short dash in the label column only).
+DIVIDER = "dashed"
 # (id, condition A, condition B, column title, x limits, x ticks): gain of A over B.
 COMPARISONS = [
     ("demo_vs_blind", "demographics", "blind",
@@ -87,6 +91,20 @@ def analyze(test: pd.DataFrame, preds: dict, n_boot: int, seed: int) -> pd.DataF
                 "p": r["p"], "significant": not (r["ci_low"] <= 0 <= r["ci_high"]),
             })
     return pd.DataFrame(rows)
+
+
+def draw_divider(ax, y: float, first_column: bool) -> None:
+    """Separate identity-linked from other categories (style set by DIVIDER)."""
+    if DIVIDER == "solid":
+        ax.axhline(y, color="black", linewidth=0.5)
+    elif DIVIDER == "dashed":
+        ax.axhline(y, color="0.5", linewidth=0.5, linestyle=(0, (3, 3)))
+    elif DIVIDER == "faint":
+        ax.axhline(y, color="black", linewidth=0.5, alpha=0.25)
+    elif DIVIDER == "axis" and first_column:
+        # A short dash across the category-label column, left of the y axis.
+        ax.plot([-0.55, -0.02], [y, y], transform=ax.get_yaxis_transform(),
+                color="black", linewidth=0.5, clip_on=False)
 
 
 def plot_figure(results: dict, out_path: Path) -> None:
@@ -126,7 +144,7 @@ def plot_figure(results: dict, out_path: Path) -> None:
                 ax.errorbar(d["diff"], i, xerr=[[d["diff"] - d["ci_low"]], [d["ci_high"] - d["diff"]]],
                             fmt="o", color=color, capsize=0, elinewidth=0.6, markersize=2.5)
             ax.axvline(0, color="black", linewidth=0.5)
-            ax.axhline(len(groups[0]) - 0.5, color="black", linewidth=0.5)  # group divider
+            draw_divider(ax, len(groups[0]) - 0.5, first_column=(c == 0))
             ax.grid(axis="x", linestyle=":", alpha=0.3)
             ax.set_xlim(x_limits)
             ax.set_xticks(ticks)
