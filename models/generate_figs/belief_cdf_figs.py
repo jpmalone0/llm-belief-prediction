@@ -1,135 +1,105 @@
 """Figure 1: cumulative distribution of beliefs per user (context and test).
 
+One panel with two lines, context beliefs and test beliefs, on a logarithmic
+x-axis so the full range of counts (1 to several hundred) is shown without a
+capped final bin. Drawn at its printed size in the shared figure style.
+
 Reads the final split (data/derived/ablation_split.pkl by default), the one
 the experiments used: 5,712 users after dropping users with two or fewer
 context beliefs. The cluster's ablation_split.csv predates that step and
-has 63 extra users, so it should not be used here.
+has 63 extra users, so it should not be used here. Also prints the per-subset
+counts reported in Table 2.
 
 Usage:
     python models/generate_figs/belief_cdf_figs.py [--split FILE] [--out-dir DIR]
 """
 import argparse
 import sys
-import yaml
-import pandas as pd
+from pathlib import Path
+
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
-from pathlib import Path
+import pandas as pd
+from matplotlib.ticker import FixedLocator, NullFormatter
 
-SCRIPT_DIR = Path(__file__).resolve().parent
-REPO_ROOT  = SCRIPT_DIR.parent.parent
-CONFIG_PATH = REPO_ROOT / "workflow" / "config.yaml"
+REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
 from libs.baseline import load_split
+from libs.config_loader import load_config
+from libs.figstyle import RC_PARAMS, SAVE_KW
 
-with open(CONFIG_PATH, "r") as f:
-    config = yaml.safe_load(f)
+SUBSETS = [  # (belief_type, legend label, line style)
+    ("context", "Context beliefs", {"color": "black", "linestyle": "-"}),
+    ("test", "Test beliefs", {"color": "0.45", "linestyle": "--"}),
+]
+X_TICKS = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000]
+FIGSIZE = (3.4, 2.3)   # printed size, inches
 
-parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-parser.add_argument("--split", type=Path, default=REPO_ROOT / "data" / "derived" / "ablation_split.pkl")
-parser.add_argument("--out-dir", type=Path, default=Path(config["results_directory"]) / "figures")
-args = parser.parse_args()
 
-# Updated RC params for the "clean, despined" look
-plt.rcParams.update({
-    "font.family": "serif",
-    "font.serif": ["cmr10"],    
-    "font.size": 9,
-    "axes.labelsize": 9,
-    "axes.titlesize": 11,
-    "xtick.labelsize": 9,
-    "ytick.labelsize": 9,
-    "axes.linewidth": 0.8,
-    "grid.color": "black",
-    "grid.linestyle": ":",
-    "grid.linewidth": 0.5,
-    "grid.alpha": 0.3,
-    "axes.formatter.use_mathtext": True
-})
+def ecdf(counts: pd.Series) -> tuple:
+    """Step CDF: x = each distinct count, y = fraction of users with at most x."""
+    values = np.sort(counts.to_numpy())
+    x = np.unique(values)
+    y = np.searchsorted(values, x, side="right") / len(values)
+    return x, y
 
-if not args.split.exists():
-    raise FileNotFoundError(f"Split file not found: {args.split}")
 
-df = load_split(args.split)
+def plot(df: pd.DataFrame, out_path: Path) -> None:
+    plt.rcParams.update(RC_PARAMS)
+    fig, ax = plt.subplots(figsize=FIGSIZE)
+    max_count = 1
+    for belief_type, label, style in SUBSETS:
+        counts = df[df["belief_type"] == belief_type].groupby("username").size()
+        x, y = ecdf(counts)
+        ax.step(x, y, where="post", linewidth=1.0, label=label, **style)
+        max_count = max(max_count, x.max())
 
-def plot_cdf(df_subset: pd.DataFrame, title_suffix: str, filename_suffix: str):
-    user_counts = df_subset.groupby('username').size()
+    ax.set_xscale("log")
+    ax.set_xlim(0.9, max_count * 1.1)
+    ax.xaxis.set_major_locator(FixedLocator([t for t in X_TICKS if t <= max_count * 1.1]))
+    ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:g}"))
+    ax.xaxis.set_minor_formatter(NullFormatter())
+    ax.set_ylim(0, 1.02)
+    ax.set_xlabel("Number of beliefs per user (log scale)")
+    ax.set_ylabel("Cumulative fraction of users")
+    ax.grid(axis="y", linestyle=":", alpha=0.5)
+    ax.legend(frameon=False, loc="lower right")
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
 
-    higher_beliefs_size = 48
-    bins = list(range(0, higher_beliefs_size + 1)) + [float('inf')]
-    counts, _ = np.histogram(user_counts, bins=bins)
+    fig.tight_layout()
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, **SAVE_KW)
+    plt.close(fig)
 
-    total = counts.sum()
-    cdf = np.cumsum(counts) / total if total else np.zeros_like(counts, dtype=float)
 
-    x_positions = np.arange(len(cdf))
-    
-    fig, ax = plt.subplots(figsize=(3.2, 2.4))
-    
-    ax.plot(
-        x_positions, 
-        cdf, 
-        linestyle='-', 
-        color='black',
-        linewidth=1.2,
-        label='CDF',
-        alpha=0.9
-    )
+def print_user_stats(df_subset: pd.DataFrame, name: str) -> None:
+    per_user = df_subset.groupby("username").size()
+    print(f"{name}: users={per_user.size}, beliefs={len(df_subset)}, "
+          f"mean beliefs/user={per_user.mean():.2f}, std={per_user.std(ddof=1):.2f}, "
+          f"max={per_user.max()}")
 
-    ax.spines['top'].set_visible(False)
-    ax.spines['right'].set_visible(False)
-    
-    # Grid settings
-    ax.grid(True, which='major', axis='y')
-    ax.grid(False, axis='x')
 
-    ax.set_xlabel('Number of Beliefs')
-    ax.set_ylabel('Cumulative Fraction')
-    ax.set_title(f'CDF of {title_suffix}', pad=10)
-    
-    step = 4
-    ticks = list(range(0, len(x_positions)-1, step)) 
-    ticks.append(len(x_positions)-1) # Force inclusion of the last index
-    
-    labels = []
-    for t in ticks:
-        if t == len(x_positions) - 1:
-            labels.append(f"{higher_beliefs_size}+")
-        else:
-            labels.append(str(t))  # histogram index t holds users with exactly t beliefs
+def main():
+    config = load_config(REPO_ROOT / "workflow" / "config.yaml")
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--split", type=Path,
+                        default=REPO_ROOT / "data" / "derived" / "ablation_split.pkl")
+    parser.add_argument("--out-dir", type=Path,
+                        default=Path(config["results_directory"]) / "figures")
+    args = parser.parse_args()
 
-    ax.set_xticks(ticks)
-    ax.set_xticklabels(labels, rotation=0)
-    
-    # Ensure the view covers the full range
-    ax.set_xlim(-0.5, len(x_positions) + 0.5)
-    ax.set_ylim(0, 1.05)
-    
-    plt.tight_layout()
+    df = load_split(args.split)
+    path = args.out_dir / "fig1_beliefs_per_user_cdf.pdf"
+    plot(df, path)
+    print(f"Saved {path}")
+    print_user_stats(df, "All beliefs")
+    for belief_type, label, _ in SUBSETS:
+        print_user_stats(df[df["belief_type"] == belief_type], label)
 
-    fig_dir = args.out_dir
-    fig_dir.mkdir(parents=True, exist_ok=True)
-    outfile = fig_dir / f'belief_count_cdf_{filename_suffix}.pdf'
 
-    print(f"saved to {outfile}")
-    plt.savefig(outfile, format='pdf', dpi=1200, bbox_inches='tight', metadata={"CreationDate": None})
-    plt.close()
-
-# Execute plots
-plot_cdf(df[df["belief_type"] == "context"], "Context Beliefs", "context")
-plot_cdf(df[df["belief_type"] == "test"], "Test Beliefs", "test")
-
-def print_user_stats(df_subset: pd.DataFrame, subset_name: str):
-    n_users = df_subset['username'].nunique()
-    user_counts = df_subset.groupby('username').size()
-    mean_beliefs = user_counts.mean() if n_users else 0
-    std_beliefs  = user_counts.std(ddof=1) if n_users > 1 else 0
-    print(f"{subset_name}: users={n_users}, beliefs={len(df_subset)}, "
-          f"mean beliefs/user={mean_beliefs:.2f}, std={std_beliefs:.2f}")
-
-print_user_stats(df, "All Beliefs")
-print_user_stats(df[df["belief_type"] == "context"], "Context Beliefs")
-print_user_stats(df[df["belief_type"] == "test"], "Test Beliefs")
+if __name__ == "__main__":
+    main()

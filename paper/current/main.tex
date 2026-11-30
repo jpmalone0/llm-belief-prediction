@@ -242,21 +242,9 @@ Both distributions exhibit heavy-tailed behavior, with a small number of users c
 
 \begin{figure}[!htbp]
     \centering
-    \begin{subfigure}[!htbp]{0.48\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{Figures/belief_count_cdf_context.pdf}
-        \subcaption{Context Beliefs}
-        \label{fig:belief_cdf_context}
-    \end{subfigure}
-    \hfill
-    \begin{subfigure}[!htbp]{0.48\textwidth}
-        \centering
-        \includegraphics[width=\textwidth]{Figures/belief_count_cdf_test.pdf}
-        \subcaption{Test Beliefs}
-        \label{fig:belief_cdf_test}
-    \end{subfigure}
-
-    \caption{Cumulative distributions of beliefs per user in the processed DDO dataset: (a) context (training) beliefs and (b) test beliefs. Users with fewer than five total belief statements were excluded}
+    \includegraphics{Figures/fig1_beliefs_per_user_cdf.pdf}
+    \caption{Cumulative distributions of context (training) and test beliefs per user in the processed DDO dataset, on a logarithmic x-axis.
+    Users with fewer than five total belief statements were excluded}
     \label{fig:belief_distribution_combined}
 \end{figure}
 
