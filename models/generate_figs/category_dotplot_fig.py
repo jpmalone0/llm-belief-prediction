@@ -189,6 +189,17 @@ def draw_panel(ax, df: pd.DataFrame, title: str, show_labels: bool) -> None:
         ax.spines[side].set_visible(False)
 
 
+def label_column_width(fig, df: pd.DataFrame) -> float:
+    """Width in inches of the widest category label, as rendered at the current font."""
+    renderer = fig.canvas.get_renderer()
+    widths = []
+    for _, r in df.iterrows():
+        t = fig.text(0, 0, category_label(r), fontsize=plt.rcParams["font.size"])
+        widths.append(t.get_window_extent(renderer).width / fig.dpi)
+        t.remove()
+    return max(widths)
+
+
 def plot_figure(results: dict, group: str, title: str, out_path: Path) -> None:
     """Mean (a) and ensemble (b) side by side for one domain group."""
     plt.rcParams.update(RC_PARAMS)
@@ -201,12 +212,15 @@ def plot_figure(results: dict, group: str, title: str, out_path: Path) -> None:
     order = panel_order(frames["mean"])["category"].tolist()
     frames = {agg: df.set_index("category").loc[order].reset_index() for agg, df in frames.items()}
 
-    # Printed size: 6.5 in text width; inches for every margin.
-    width, left, gap, right, bottom, top, row = 6.5, 0.95, 0.18, 0.08, 0.42, 0.95, 0.3
+    # Printed size: 6.5 in text width; inches for every margin. The label column
+    # is as wide as this figure's longest category label, so the labels sit
+    # flush with the page's text margin and the plots get the remaining width.
+    width, gap, right, bottom, top, row = 6.5, 0.18, 0.08, 0.42, 0.95, 0.3
     n_rows = len(order)
     height = bottom + row * n_rows + top
-    ax_w = (width - left - gap - right) / 2
     fig = plt.figure(figsize=(width, height))
+    left = label_column_width(fig, frames["mean"]) + 0.1   # + tick padding
+    ax_w = (width - left - gap - right) / 2
     for k, agg in enumerate(("mean", "ensemble")):
         x0 = left + k * (ax_w + gap)
         ax = fig.add_axes([x0 / width, bottom / height, ax_w / width, row * n_rows / height])
@@ -222,9 +236,12 @@ def plot_figure(results: dict, group: str, title: str, out_path: Path) -> None:
                           color=BASELINE_STYLE["color"],
                           markeredgewidth=BASELINE_STYLE["linewidth"],
                           label=BASELINE_STYLE["label"]))
+    # Title and legend are centered over the two plots, not the whole figure.
+    plots_center = (left + (width - right)) / 2 / width
     fig.legend(handles=handles, loc="center", ncol=5, frameon=False,
-               bbox_to_anchor=(0.5, 1 - 0.38 / height), handletextpad=0.4, columnspacing=1.0)
-    fig.suptitle(title, fontsize=8, y=1 - 0.12 / height, va="center")
+               bbox_to_anchor=(plots_center, 1 - 0.38 / height),
+               handletextpad=0.4, columnspacing=1.0)
+    fig.suptitle(title, fontsize=8, x=plots_center, y=1 - 0.12 / height, va="center")
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, format="pdf", metadata={"CreationDate": None})
