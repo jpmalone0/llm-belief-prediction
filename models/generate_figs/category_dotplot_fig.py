@@ -51,8 +51,8 @@ POOLED = {"identity_linked": "__all_identity_linked__", "other": "__all_other__"
 SUMMARY_ROWS = {OVERALL, *POOLED.values()}
 
 STYLE = CONDITION_STYLE
-CATEGORY_LABELS = {OVERALL: "Overall", POOLED["identity_linked"]: "All identity-linked",
-                   POOLED["other"]: "All other", "Places-Travel": "Places/Travel"}
+CATEGORY_LABELS = {OVERALL: "Overall", POOLED["identity_linked"]: "All",
+                   POOLED["other"]: "All", "Places-Travel": "Places/Travel"}
 CHANCE = 0.5          # stems start here: roughly the macro F1 of random guessing
 XLIM = (0.30, 0.75)   # shared by both figures so they can be compared directly
 SHOW_COUNTS = True    # append the number of test beliefs to each category label
