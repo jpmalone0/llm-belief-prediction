@@ -378,7 +378,7 @@ We organize categories into three groups based on which input condition achieved
     Each stem shows one condition and starts at 0.5, roughly the score of random guessing.
     The vertical tick marks the majority-stance baseline, which predicts each user's majority stance among their context beliefs.
     The top row pools all categories in the figure; numbers in parentheses are the number of test beliefs.
-    Categories are ordered by the best condition in (a)}
+    Categories are ordered by number of test beliefs}
     \label{fig:category_identity_linked}
 \end{figure}
 
@@ -420,8 +420,9 @@ Moving from the blind baseline to demographics (Figures 4a, 4d) yields a consist
 \begin{figure}[!htbp]
     \centering
     \includegraphics{Figures/fig4_condition_gains.pdf}
-    \caption{Relative improvement in macro F1 scores across experimental conditions. Columns compare gains from (a, d) adding demographics to the blind baseline; (b, e) using context beliefs in place of demographics; and (c, f) using both demographics and context beliefs. The top row displays average individual model performance (mean), while the bottom row displays the majority vote (ensemble) performance. Points show the observed difference in macro F1; error bars indicate 95\% confidence intervals from a paired bootstrap that resamples users (10,000 resamples).
-    Statistical significance is indicated by black markers, whereas non-significant estimates are depicted in gray}
+    \caption{Relative improvement in macro F1 scores across experimental conditions. Columns compare gains from (a, d) adding demographics to the blind baseline; (b, e) using context beliefs in place of demographics; and (c, f) using both demographics and context beliefs. The top row shows the mean of the \numLLMs{} LLMs and the bottom row their majority vote. Points show the observed difference in macro F1; error bars indicate 95\% confidence intervals from a paired bootstrap that resamples users (10,000 resamples).
+    Statistical significance is indicated by black markers, whereas non-significant estimates are depicted in gray.
+    Identity-linked domains (top, as in Figure~\ref{fig:category_identity_linked}) are separated from the other domains by a horizontal line; within each group, categories are ordered by number of test beliefs}
     \label{fig:relative_condition_improvement}
 \end{figure}
 

@@ -7,8 +7,8 @@ majority-stance baseline. Categories are split by a fixed classification
 (IDENTITY_LINKED / OTHER) defined before plotting, not by the results:
 Figure 2 shows identity-linked domains and Figure 3 the other domains. Each
 figure has two panels side by side, (a) the mean of the individual models and
-(b) the majority-vote ensemble, sharing the category labels and order (by the
-mean's best macro F1). Each starts with a pooled row over its categories.
+(b) the majority-vote ensemble, sharing the category labels and order (by
+number of test beliefs). Each starts with a pooled row over its categories.
 
 Figures are drawn at their printed size (6.5 in wide, 8 pt text), so LaTeX
 includes them without scaling. They show point estimates only; the paired
@@ -21,7 +21,7 @@ and category_dotplot_{mean,ensemble}.csv with every number drawn.
 Usage:
     python models/generate_figs/category_dotplot_fig.py
         [--results-dir DIR] [--split FILE] [--out-dir DIR]
-        [--n-boot 10000] [--seed 42] [--correction none|holm]
+        [--n-boot 10000] [--seed 42] [--correction none|holm] [--plot-only]
 """
 import argparse
 import sys
@@ -42,6 +42,7 @@ from libs.baseline import load_split, majority_stance_predictions
 from libs.bootstrap import holm_adjust, observed_score, paired_cluster_bootstrap
 from libs.config_loader import load_config
 from libs.results_loader import CONDITIONS, load_predictions
+from libs.domains import IDENTITY_LINKED, OTHER
 from libs.figstyle import CONDITION_STYLE, RC_PARAMS
 
 STANCE_CONDITIONS = ["context_beliefs", "beliefs_demographics"]
@@ -56,24 +57,14 @@ CATEGORY_LABELS = {OVERALL: "Overall", POOLED["identity_linked"]: "All",
 CHANCE = 0.5          # stems start here: roughly the macro F1 of random guessing
 XLIM = (0.30, 0.75)   # shared by both figures so they can be compared directly
 SHOW_COUNTS = True    # append the number of test beliefs to each category label
-# Domain classification, fixed independently of the results. Identity-linked:
-# categories whose debates mainly or often concern contested political,
-# religious or moral questions tied to group identity. Core: Politics,
-# Religion, Society, Philosophy, Economics. Also included because they carry
-# many such debates: Science (evolution, climate change), Health (abortion,
-# drug policy, vaccines), Education (religion and curricula in schools) and
-# News (current political events).
-IDENTITY_LINKED = {"Politics", "Religion", "Society", "Philosophy", "Economics",
-                   "Science", "Health", "Education", "News"}
-OTHER = {"Miscellaneous", "People", "Technology", "Entertainment", "Sports", "Games",
-         "Funny", "Arts", "Music", "Movies", "TV", "Places-Travel", "Cars", "Fashion"}
+# Domain classification: see libs/domains.py.
 FIGURES = (  # (domain group, output file stem, figure title)
     ("identity_linked", "fig2_category_identity_linked", "Macro F1 by Category: Identity-Linked Domains"),
     ("other", "fig3_category_other", "Macro F1 by Category: Other Domains"),
 )
 AGG_TITLES = {"mean": "Mean of Models", "ensemble": "Majority-Vote Ensemble"}
 PANEL_LABEL_FONT = {"family": "Times New Roman", "weight": "bold", "size": 10}  # as figquilt
-BASELINE_STYLE = {"color": "black", "linewidth": 0.8, "label": "Majority-stance baseline"}
+BASELINE_STYLE = {"color": "black", "linewidth": 0.6, "label": "Majority-stance baseline"}
 
 
 # ---------------------------------------------------------------------------
@@ -148,10 +139,9 @@ def category_label(row) -> str:
 
 
 def panel_order(df: pd.DataFrame) -> pd.DataFrame:
-    """Summary rows first, then categories by their best macro F1."""
-    best = df[[f"f1_{c}" for c in CONDITIONS]].max(axis=1)
-    df = df.assign(_best=best, _summary=df["category"].isin(SUMMARY_ROWS))
-    return df.sort_values(["_summary", "_best"], ascending=[False, False])
+    """Summary rows first, then categories by number of test beliefs (largest first)."""
+    df = df.assign(_summary=df["category"].isin(SUMMARY_ROWS))
+    return df.sort_values(["_summary", "n"], ascending=[False, False], kind="stable")
 
 
 def draw_panel(ax, df: pd.DataFrame, title: str, show_labels: bool) -> None:
@@ -168,10 +158,11 @@ def draw_panel(ax, df: pd.DataFrame, title: str, show_labels: bool) -> None:
             ax.plot([CHANCE, x], [y0 + dy] * 2, color=stem, linewidth=0.8, zorder=1)
             ax.plot(x, y0 + dy, marker=s["marker"], markersize=3.2, color=s["color"],
                     markeredgecolor="black", markeredgewidth=0.4, linestyle="none", zorder=2)
-        # Majority-stance baseline: a tick spanning the category's row.
+        # Majority-stance baseline: a tick spanning the category's row, drawn
+        # under the stems and markers (above the row shading).
         b = row["f1_baseline"]
         ax.plot([b, b], [y0 - 0.42, y0 + 0.42], color=BASELINE_STYLE["color"],
-                linewidth=BASELINE_STYLE["linewidth"], solid_capstyle="butt", zorder=3)
+                linewidth=BASELINE_STYLE["linewidth"], solid_capstyle="butt", zorder=0.5)
     if df["category"].isin(SUMMARY_ROWS).any():
         ax.axhline(-0.5, color="black", linewidth=0.5)
 
@@ -208,7 +199,7 @@ def plot_figure(results: dict, group: str, title: str, out_path: Path) -> None:
         scores = df[[f"f1_{c}" for c in CONDITIONS]]
         if scores.min().min() < XLIM[0] or scores.max().max() > XLIM[1]:
             raise ValueError(f"{agg} scores fall outside XLIM {XLIM}; widen it")
-    # One row order for both panels: summary row, then the mean's best macro F1.
+    # One row order for both panels: summary row, then categories by size.
     order = panel_order(frames["mean"])["category"].tolist()
     frames = {agg: df.set_index("category").loc[order].reset_index() for agg, df in frames.items()}
 
@@ -239,9 +230,16 @@ def plot_figure(results: dict, group: str, title: str, out_path: Path) -> None:
                           label=BASELINE_STYLE["label"]))
     # Title and legend are centered over the two plots, not the whole figure.
     plots_center = (left + (width - right)) / 2 / width
-    fig.legend(handles=handles, loc="center", ncol=5, frameon=False,
-               bbox_to_anchor=(plots_center, 1 - 0.38 / height),
-               handletextpad=0.4, columnspacing=1.0)
+    legend_y = 1 - 0.38 / height
+    legend = fig.legend(handles=handles, loc="center", ncol=5, frameon=False,
+                        bbox_to_anchor=(plots_center, legend_y),
+                        handletextpad=0.4, columnspacing=1.0)
+    # If centering over the plots pushes the legend past the figure's right edge,
+    # shift it left just enough to fit.
+    legend_w = legend.get_window_extent(fig.canvas.get_renderer()).width / fig.dpi
+    max_center = (width - right - legend_w / 2) / width
+    if plots_center > max_center:
+        legend.set_bbox_to_anchor((max_center, legend_y), transform=fig.transFigure)
     fig.suptitle(title, fontsize=8, x=plots_center, y=1 - 0.12 / height, va="center")
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -283,19 +281,25 @@ def main():
     parser.add_argument("--n-boot", type=int, default=10_000)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--correction", choices=["none", "holm"], default="none")
+    parser.add_argument("--plot-only", action="store_true",
+                        help="redraw from the saved CSVs without rerunning the bootstrap (fast; for layout changes)")
     args = parser.parse_args()
 
     out_dir = args.out_dir or args.results_dir / "figures"
     out_dir.mkdir(parents=True, exist_ok=True)
-    test = majority_stance_predictions(load_split(args.split))
     results = {}
-    for agg in ("mean", "ensemble"):
-        preds = load_predictions(args.results_dir, config["models"], agg, test)
-        results[agg] = analyze(test, preds, args.n_boot, args.seed, args.correction)
-        csv = out_dir / f"category_dotplot_{agg}.csv"
-        results[agg].to_csv(csv, index=False)
-        summarize(results[agg], agg)
-        print(f"Saved {csv}")
+    if args.plot_only:
+        for agg in ("mean", "ensemble"):
+            results[agg] = pd.read_csv(out_dir / f"category_dotplot_{agg}.csv")
+    else:
+        test = majority_stance_predictions(load_split(args.split))
+        for agg in ("mean", "ensemble"):
+            preds = load_predictions(args.results_dir, config["models"], agg, test)
+            results[agg] = analyze(test, preds, args.n_boot, args.seed, args.correction)
+            csv = out_dir / f"category_dotplot_{agg}.csv"
+            results[agg].to_csv(csv, index=False)
+            summarize(results[agg], agg)
+            print(f"Saved {csv}")
     for group, suffix, title in FIGURES:
         path = out_dir / f"{suffix}.pdf"
         plot_figure(results, group, title, path)

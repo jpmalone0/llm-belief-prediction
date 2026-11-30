@@ -27,7 +27,7 @@ ensemble) with every number plotted.
 Usage:
     python models/generate_figs/ablation_significance_fig.py
         [--results-dir DIR] [--split FILE] [--out-dir DIR]
-        [--n-boot 10000] [--seed 42]
+        [--n-boot 10000] [--seed 42] [--plot-only]
 """
 import argparse
 import sys
@@ -46,6 +46,7 @@ sys.path.insert(0, str(project_root))
 from libs.baseline import load_split
 from libs.bootstrap import paired_cluster_bootstrap
 from libs.config_loader import load_config
+from libs.domains import IDENTITY_LINKED, OTHER
 from libs.figstyle import RC_PARAMS
 from libs.results_loader import load_predictions
 
@@ -91,9 +92,16 @@ def analyze(test: pd.DataFrame, preds: dict, n_boot: int, seed: int) -> pd.DataF
 def plot_figure(results: dict, out_path: Path) -> None:
     """Rows: mean, ensemble. Columns: the three comparisons. Labels once on the left."""
     plt.rcParams.update(RC_PARAMS)
-    order = [c for c in results["mean"]["category"].unique() if c != OVERALL]
+    # Identity-linked domains first, then the others (as in Figures 2-3); each
+    # group by number of test beliefs, largest first. A line separates the groups.
+    sizes = results["mean"].drop_duplicates("category").set_index("category")["n"]
+    groups = [sorted(g, key=lambda c: -sizes[c]) for g in (IDENTITY_LINKED, OTHER)]
+    unknown = set(sizes.index) - {OVERALL} - IDENTITY_LINKED - OTHER
+    if unknown:
+        raise ValueError(f"Categories missing from libs/domains.py: {sorted(unknown)}")
+    order = groups[0] + groups[1]
     width, left, gap, right = 6.5, 1.05, 0.15, 0.1
-    top, row_gap, bottom, row = 0.55, 0.35, 0.42, 0.11
+    top, row_gap, bottom, row = 0.45, 0.3, 0.34, 0.11
     panel_h = row * len(order)
     height = top + 2 * panel_h + row_gap + bottom
     ax_w = (width - left - 2 * gap - right) / 3
@@ -118,6 +126,7 @@ def plot_figure(results: dict, out_path: Path) -> None:
                 ax.errorbar(d["diff"], i, xerr=[[d["diff"] - d["ci_low"]], [d["ci_high"] - d["diff"]]],
                             fmt="o", color=color, capsize=0, elinewidth=0.6, markersize=2.5)
             ax.axvline(0, color="black", linewidth=0.5)
+            ax.axhline(len(groups[0]) - 0.5, color="black", linewidth=0.5)  # group divider
             ax.grid(axis="x", linestyle=":", alpha=0.3)
             ax.set_xlim(x_limits)
             ax.set_xticks(ticks)
@@ -127,6 +136,7 @@ def plot_figure(results: dict, out_path: Path) -> None:
             ax.tick_params(axis="y", length=2 if c == 0 else 0)
             if r == 0:
                 ax.set_title(title, fontsize=8, pad=6)
+                ax.tick_params(axis="x", labelbottom=False)  # same x range as the panel below
             else:
                 ax.set_xlabel(r"$\Delta$ Macro F1")
             for side in ("top", "right"):
@@ -166,18 +176,24 @@ def main():
                         help="defaults to <results-dir>/figures")
     parser.add_argument("--n-boot", type=int, default=10_000)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--plot-only", action="store_true",
+                        help="redraw from the saved CSVs without rerunning the bootstrap (fast; for layout changes)")
     args = parser.parse_args()
 
     out_dir = args.out_dir or args.results_dir / "figures"
     out_dir.mkdir(parents=True, exist_ok=True)
-    split = load_split(args.split)
-    test = split[split["belief_type"] == "test"].reset_index(drop=True)
     results = {}
-    for agg in ("mean", "ensemble"):
-        preds = load_predictions(args.results_dir, config["models"], agg, test)
-        results[agg] = analyze(test, preds, args.n_boot, args.seed)
-        results[agg].to_csv(out_dir / f"{agg}_ablation_results.csv", index=False)
-        summarize(results[agg], agg)
+    if args.plot_only:
+        for agg in ("mean", "ensemble"):
+            results[agg] = pd.read_csv(out_dir / f"{agg}_ablation_results.csv")
+    else:
+        split = load_split(args.split)
+        test = split[split["belief_type"] == "test"].reset_index(drop=True)
+        for agg in ("mean", "ensemble"):
+            preds = load_predictions(args.results_dir, config["models"], agg, test)
+            results[agg] = analyze(test, preds, args.n_boot, args.seed)
+            results[agg].to_csv(out_dir / f"{agg}_ablation_results.csv", index=False)
+            summarize(results[agg], agg)
     path = out_dir / "fig4_condition_gains.pdf"
     plot_figure(results, path)
     print(f"Saved {path}")
