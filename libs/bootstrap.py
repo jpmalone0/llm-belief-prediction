@@ -69,6 +69,12 @@ def method_score(counts: np.ndarray) -> np.ndarray:
     return macro_f1_from_counts(counts).mean(axis=-1)
 
 
+def observed_score(is_agree, preds) -> float:
+    """Mean macro F1 across model columns on the full sample (no resampling)."""
+    counts = confusion_indicators(is_agree, preds).sum(axis=0)
+    return float(method_score(counts))
+
+
 def paired_cluster_bootstrap(
     is_agree,
     clusters,

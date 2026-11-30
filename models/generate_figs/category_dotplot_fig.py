@@ -38,11 +38,10 @@ project_root = script_dir.parent.parent
 sys.path.insert(0, str(project_root))
 
 from libs.baseline import load_split, majority_stance_predictions
-from libs.bootstrap import holm_adjust, method_score, paired_cluster_bootstrap
-from libs.bootstrap import cluster_counts, confusion_indicators
+from libs.bootstrap import holm_adjust, observed_score, paired_cluster_bootstrap
 from libs.config_loader import load_config
+from libs.results_loader import CONDITIONS, load_predictions
 
-CONDITIONS = ["blind", "demographics", "context_beliefs", "beliefs_demographics"]
 STANCE_CONDITIONS = ["context_beliefs", "beliefs_demographics"]
 OVERALL = "__overall__"
 
@@ -75,59 +74,14 @@ PANELS = (  # (group, file suffix, title); same title pattern as Figure 4
 )
 AGG_NAMES = {"mean": "Mean", "ensemble": "Ensemble"}
 BASELINE_STYLE = {"color": "black", "linewidth": 0.8, "label": "Majority-stance baseline"}
-# Shared with the Figure 4 scripts (mean/ensemble_statistical_significance.py).
+# Shared with the Figure 4 script (ablation_significance_fig.py).
 RC_PARAMS = {"font.family": "cmr10", "axes.unicode_minus": False, "font.size": 8,
              "mathtext.fontset": "cm", "axes.formatter.use_mathtext": True}
 
 
 # ---------------------------------------------------------------------------
-# Data
-# ---------------------------------------------------------------------------
-def parse_predictions(series: pd.Series) -> np.ndarray:
-    """'True'/'False' -> 1.0/0.0; anything else (parse errors) -> NaN."""
-    mapping = {"true": 1.0, "false": 0.0}
-    return series.astype(str).str.strip().str.lower().map(mapping).to_numpy(dtype=float)
-
-
-def check_alignment(df: pd.DataFrame, test: pd.DataFrame, path: Path) -> None:
-    """Result files share the split's row order; fail loudly if not."""
-    same = (
-        len(df) == len(test)
-        and (df["username"].to_numpy() == test["username"].to_numpy()).all()
-        and (df["belief_statement"].to_numpy() == test["belief_statement"].to_numpy()).all()
-    )
-    if not same:
-        raise ValueError(f"Rows in {path} are not in the same order as the split's test rows")
-
-
-def load_predictions(results_dir: Path, models: list, agg: str, test: pd.DataFrame) -> dict:
-    """Return {condition: array (n_rows, n_models)}; one column for the ensemble."""
-    preds = {}
-    for cond in CONDITIONS:
-        if agg == "ensemble":
-            path = results_dir / "ensemble" / f"ensemble_{cond}.csv"
-            df = pd.read_csv(path, usecols=["username", "belief_statement", "majority_prediction"])
-            check_alignment(df, test, path)
-            preds[cond] = parse_predictions(df["majority_prediction"])[:, None]
-        else:
-            cols = []
-            for model in models:
-                path = results_dir / model / f"{model}_{cond}.csv"
-                df = pd.read_csv(path, usecols=["username", "belief_statement", "prediction"])
-                check_alignment(df, test, path)
-                cols.append(parse_predictions(df["prediction"]))
-            preds[cond] = np.column_stack(cols)
-    return preds
-
-
-# ---------------------------------------------------------------------------
 # Analysis
 # ---------------------------------------------------------------------------
-def observed_score(is_agree: np.ndarray, preds: np.ndarray) -> float:
-    counts = confusion_indicators(is_agree, preds).sum(axis=0)
-    return float(method_score(counts))
-
-
 def analyze(test: pd.DataFrame, preds: dict, n_boot: int, seed: int, correction: str) -> pd.DataFrame:
     is_agree = (test["label"] == "agree").to_numpy()
     baseline = test["pred"].to_numpy(dtype=float)
@@ -256,7 +210,7 @@ def plot_panel(df: pd.DataFrame, title: str, out_path: Path) -> None:
                bbox_to_anchor=(0.5, top_edge), handletextpad=0.4, columnspacing=1.2)
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_path, format="pdf", bbox_inches="tight")
+    fig.savefig(out_path, format="pdf", bbox_inches="tight", metadata={"CreationDate": None})
     plt.close(fig)
 
 
