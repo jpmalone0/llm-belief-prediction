@@ -5,7 +5,8 @@ Replaces the stacked bar figures (Figures 2 and 3). For each category, a
 horizontal lollipop shows the macro F1 of every prompt condition, and a tick
 marks the majority-stance baseline. Categories are split into two panels by a
 fixed classification (DOMAIN_GROUPS) defined before plotting, not by the
-results: identity-linked domains and other domains. The figure shows point
+results: identity-linked domains and other domains. Each panel starts with a
+pooled row over all of its categories. The figure shows point
 estimates only. The paired user-level bootstrap (best condition with prior
 stances vs. baseline) is still computed and written to the CSV, but it does
 not affect the figure.
@@ -44,10 +45,14 @@ from libs.results_loader import CONDITIONS, load_predictions
 from libs.figstyle import CONDITION_STYLE, RC_PARAMS
 
 STANCE_CONDITIONS = ["context_beliefs", "beliefs_demographics"]
-OVERALL = "__overall__"
+OVERALL = "__overall__"               # all test beliefs; CSV only, not plotted
+# Pooled rows: every test belief in a panel's categories, shown atop that panel.
+POOLED = {"identity_linked": "__all_identity_linked__", "other": "__all_other__"}
+SUMMARY_ROWS = {OVERALL, *POOLED.values()}
 
 STYLE = CONDITION_STYLE
-CATEGORY_LABELS = {OVERALL: "Overall", "Places-Travel": "Places/Travel"}
+CATEGORY_LABELS = {OVERALL: "Overall", POOLED["identity_linked"]: "All identity-linked",
+                   POOLED["other"]: "All other", "Places-Travel": "Places/Travel"}
 CHANCE = 0.5          # stems start here: roughly the macro F1 of random guessing
 XLIM = (0.30, 0.75)   # shared by both figures so they can be compared directly
 SHOW_COUNTS = True    # append the number of test beliefs to each category label
@@ -79,7 +84,9 @@ def analyze(test: pd.DataFrame, preds: dict, n_boot: int, seed: int, correction:
     users = test["username"].to_numpy()
     categories = test["category"].astype(str).str.strip().to_numpy()
 
-    groups = [(OVERALL, np.ones(len(test), dtype=bool))]
+    groups = [(OVERALL, np.ones(len(test), dtype=bool)),
+              (POOLED["identity_linked"], np.isin(categories, list(IDENTITY_LINKED))),
+              (POOLED["other"], np.isin(categories, list(OTHER)))]
     groups += [(c, categories == c) for c in sorted(set(categories))]
 
     rows = []
@@ -104,7 +111,7 @@ def analyze(test: pd.DataFrame, preds: dict, n_boot: int, seed: int, correction:
         rows.append(row)
 
     out = pd.DataFrame(rows)
-    is_cat = out["category"] != OVERALL
+    is_cat = ~out["category"].isin(SUMMARY_ROWS)
     out["p_holm"] = np.nan
     out.loc[is_cat, "p_holm"] = holm_adjust(out.loc[is_cat, "p"])
     if correction == "holm":
@@ -120,10 +127,12 @@ def analyze(test: pd.DataFrame, preds: dict, n_boot: int, seed: int, correction:
 
 
 def domain_group(category: str) -> str:
-    """Panel for a category; Overall goes at the top of the first panel."""
-    if category == OVERALL or category in IDENTITY_LINKED:
+    """Panel for a category or pooled row; the all-categories row has no panel."""
+    if category == OVERALL:
+        return "none"
+    if category == POOLED["identity_linked"] or category in IDENTITY_LINKED:
         return "identity_linked"
-    if category in OTHER:
+    if category == POOLED["other"] or category in OTHER:
         return "other"
     raise ValueError(f"Category {category!r} is not in IDENTITY_LINKED or OTHER")
 
@@ -137,10 +146,10 @@ def category_label(row) -> str:
 
 
 def panel_order(df: pd.DataFrame) -> pd.DataFrame:
-    """Overall first (if present), then categories by their best macro F1."""
+    """Summary rows first, then categories by their best macro F1."""
     best = df[[f"f1_{c}" for c in CONDITIONS]].max(axis=1)
-    df = df.assign(_best=best, _overall=df["category"] == OVERALL)
-    return df.sort_values(["_overall", "_best"], ascending=[False, False])
+    df = df.assign(_best=best, _summary=df["category"].isin(SUMMARY_ROWS))
+    return df.sort_values(["_summary", "_best"], ascending=[False, False])
 
 
 def draw_panel(ax, df: pd.DataFrame, title: str) -> None:
@@ -161,7 +170,7 @@ def draw_panel(ax, df: pd.DataFrame, title: str) -> None:
         b = row["f1_baseline"]
         ax.plot([b, b], [y0 - 0.42, y0 + 0.42], color=BASELINE_STYLE["color"],
                 linewidth=BASELINE_STYLE["linewidth"], solid_capstyle="butt", zorder=3)
-    if (df["category"] == OVERALL).any():
+    if df["category"].isin(SUMMARY_ROWS).any():
         ax.axhline(-0.5, color="black", linewidth=0.5)
 
     ax.set_yticks(-np.arange(len(df)))
@@ -227,7 +236,7 @@ def summarize(results: pd.DataFrame, agg: str) -> None:
               f"{best:>7.3f}{r['f1_baseline']:>7.3f}{r['diff_vs_baseline']:>+7.3f}"
               f"  [{r['ci_low']:+.3f}, {r['ci_high']:+.3f}]{r['p']:>7.3f}"
               f"{r['p_holm']:>8.3f}  {'yes' if r['beats_baseline'] else 'no'}")
-    is_cat = results["category"] != OVERALL
+    is_cat = ~results["category"].isin(SUMMARY_ROWS)
     n_cat = is_cat.sum()
     n_yes = (results["beats_baseline"] & is_cat).sum()
     print(f"Categories beating the baseline (bootstrap, CSV only): {n_yes}/{n_cat}")
