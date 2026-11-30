@@ -1,0 +1,25 @@
+# Figure 2: macro F1 by category (mean of models), panels from
+# category_dotplot_fig.py stacked vertically: (a) identity-linked domains,
+# (b) other domains. Both panels are 5.8 in wide with the same left margin,
+# so their x axes line up. Panel heights: 4.9 in and 6.6 in.
+# Build (from the repository root):
+#   uv run --project ~/Developer/figquilt figquilt \
+#     models/generate_figs/layouts/fig2_category_mean.yaml results/figures/fig2_category_mean.pdf
+page:
+  width: 5.8
+  height: 11.6
+  units: inches
+  label:
+    font_family: Times
+    font_size_pt: 14
+    bold: true
+    uppercase: false
+    offset_x: 0.05
+    offset_y: 0.05
+layout:
+  type: col
+  ratios: [4.9, 6.6]
+  gap: 0.1
+  children:
+    - {id: a, label: a, file: ../../../results/figures/category_dotplot_mean_identity_linked.pdf}
+    - {id: b, label: b, file: ../../../results/figures/category_dotplot_mean_other.pdf}
