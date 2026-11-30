@@ -1,15 +1,37 @@
+"""Figure 1: cumulative distribution of beliefs per user (context and test).
+
+Reads the final split (data/derived/ablation_split.pkl by default), the one
+the experiments used: 5,712 users after dropping users with two or fewer
+context beliefs. The cluster's ablation_split.csv predates that step and
+has 63 extra users, so it should not be used here.
+
+Usage:
+    python models/generate_figs/belief_cdf_figs.py [--split FILE] [--out-dir DIR]
+"""
+import argparse
+import sys
 import yaml
 import pandas as pd
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from pathlib import Path
 
-SCRIPT_DIR = Path(__file__).resolve().parent            
-REPO_ROOT  = SCRIPT_DIR.parent.parent                   
+SCRIPT_DIR = Path(__file__).resolve().parent
+REPO_ROOT  = SCRIPT_DIR.parent.parent
 CONFIG_PATH = REPO_ROOT / "workflow" / "config.yaml"
+sys.path.insert(0, str(REPO_ROOT))
+
+from libs.baseline import load_split
 
 with open(CONFIG_PATH, "r") as f:
     config = yaml.safe_load(f)
+
+parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+parser.add_argument("--split", type=Path, default=REPO_ROOT / "data" / "derived" / "ablation_split.pkl")
+parser.add_argument("--out-dir", type=Path, default=Path(config["results_directory"]) / "figures")
+args = parser.parse_args()
 
 # Updated RC params for the "clean, despined" look
 plt.rcParams.update({
@@ -28,16 +50,10 @@ plt.rcParams.update({
     "axes.formatter.use_mathtext": True
 })
 
-def under_root(p: Path | str) -> Path:
-    p = Path(p)
-    return p if p.is_absolute() else (REPO_ROOT / p)
- 
-split_path = under_root(config["ablation_split"])   
+if not args.split.exists():
+    raise FileNotFoundError(f"Split file not found: {args.split}")
 
-if not split_path.exists():
-    raise FileNotFoundError(f"Split file not found: {split_path}')")
-
-df = pd.read_csv(split_path)
+df = load_split(args.split)
 
 def plot_cdf(df_subset: pd.DataFrame, title_suffix: str, filename_suffix: str):
     user_counts = df_subset.groupby('username').size()
@@ -83,7 +99,7 @@ def plot_cdf(df_subset: pd.DataFrame, title_suffix: str, filename_suffix: str):
         if t == len(x_positions) - 1:
             labels.append(f"{higher_beliefs_size}+")
         else:
-            labels.append(str(t + 1)) # +1 because index 0 is "1 belief"
+            labels.append(str(t))  # histogram index t holds users with exactly t beliefs
 
     ax.set_xticks(ticks)
     ax.set_xticklabels(labels, rotation=0)
@@ -94,12 +110,12 @@ def plot_cdf(df_subset: pd.DataFrame, title_suffix: str, filename_suffix: str):
     
     plt.tight_layout()
 
-    fig_dir = Path(config['results_directory']) / "figures"
+    fig_dir = args.out_dir
     fig_dir.mkdir(parents=True, exist_ok=True)
     outfile = fig_dir / f'belief_count_cdf_{filename_suffix}.pdf'
-    
+
     print(f"saved to {outfile}")
-    plt.savefig(outfile, format='pdf', dpi=1200, bbox_inches='tight')
+    plt.savefig(outfile, format='pdf', dpi=1200, bbox_inches='tight', metadata={"CreationDate": None})
     plt.close()
 
 # Execute plots
@@ -115,6 +131,6 @@ def print_user_stats(df_subset: pd.DataFrame, subset_name: str):
     print(f"{subset_name}: users={n_users}, beliefs={len(df_subset)}, "
           f"mean beliefs/user={mean_beliefs:.2f}, std={std_beliefs:.2f}")
 
-# print_user_stats(df, "All Beliefs")
-# print_user_stats(df[df["belief_type"] == "context"], "Context Beliefs")
-# print_user_stats(df[df["belief_type"] == "test"], "Test Beliefs")
+print_user_stats(df, "All Beliefs")
+print_user_stats(df[df["belief_type"] == "context"], "Context Beliefs")
+print_user_stats(df[df["belief_type"] == "test"], "Test Beliefs")
