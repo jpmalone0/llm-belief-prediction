@@ -213,13 +213,14 @@ def plot_figure(results: dict, group: str, title: str, out_path: Path) -> None:
     frames = {agg: df.set_index("category").loc[order].reset_index() for agg, df in frames.items()}
 
     # Printed size: 6.5 in text width; inches for every margin. The label column
-    # is as wide as this figure's longest category label, so the labels sit
+    # is as wide as the longest category label in either figure, so the labels sit
     # flush with the page's text margin and the plots get the remaining width.
     width, gap, right, bottom, top, row = 6.5, 0.18, 0.08, 0.42, 0.95, 0.3
     n_rows = len(order)
     height = bottom + row * n_rows + top
     fig = plt.figure(figsize=(width, height))
-    left = label_column_width(fig, frames["mean"]) + 0.1   # + tick padding
+    # Sized from every category in both figures, so Figures 2 and 3 match exactly.
+    left = label_column_width(fig, results["mean"]) + 0.1   # + tick padding
     ax_w = (width - left - gap - right) / 2
     for k, agg in enumerate(("mean", "ensemble")):
         x0 = left + k * (ax_w + gap)
