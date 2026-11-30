@@ -8,6 +8,14 @@
 \setlength{\parindent}{0pt}
 \usepackage{multirow}
 \usepackage{hyperref}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{textcomp}
+\usepackage{hyphenat}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{tabularx,array}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
 % Math
 \usepackage{amsmath}
 \usepackage{amssymb}
@@ -27,6 +35,11 @@
 
 \usepackage{url}
 
+\usepackage{array}
+\usepackage{orcidlink}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+
 \newcommand{\secref}[1]{Section~\ref{sec:#1}}
 \newcommand{\figref}[1]{Fig.~\ref{fig:#1}}
 \newcommand{\tabref}[1]{Table~\ref{tab:#1}}
@@ -38,481 +51,508 @@
 %\newcommand{\lemref}[1]{Lemma~\ref{#1}}
 %\newcommand{\ptyref}[1]{Property~\ref{#1}}
 
-% for quick author comments 
-%\usepackage[usenames,dvipsnames,svgnames,table]{xcolor}
-%\definecolor{light-gray}{gray}{0.8}
-%\def\del#1{ {\color{light-gray}{#1}} }
-%\def\yy#1{\footnote{\color{red}\textbf{yy: #1}} }
+% for quick author comments
+\setlength{\marginparwidth}{2cm}
+\usepackage[colorinlistoftodos,textsize=small]{todonotes}
+\newcommand{\yy}[1]{\todo[color=red!40]{YY: #1}}
+\newcommand{\jm}[1]{\todo[color=blue!40]{JM: #1}}
+
+
+\usepackage[labelfont=bf,labelsep=space]{caption}
+\renewcommand{\figurename}{Fig.}
+
+\newcommand{\orcidnum}[1]{\href{https://orcid.org/#1}{#1}}      
+\newcommand{\orcidicon}[1]{\ifdefined\orcidlink \orcidlink{#1}\, \fi}
+\newcommand{\numLLMs}{nine}
+
+% Render figs from supp.tex
+% \usepackage{xr}
+% \makeatletter
+% \newcommand*{\addFileDependency}[1]{% argument=file name and extension
+%   \typeout{(#1)}
+%   \@addtofilelist{#1}
+%   \IfFileExists{#1}{}{\typeout{No file #1.}}
+% }
+% \makeatother
+
+% \newcommand*{\myexternaldocument}[1]{%
+%     \externaldocument{#1}%
+%     \addFileDependency{#1.tex}%
+%     \addFileDependency{#1.aux}%
+% }
+
+% \myexternaldocument{supp} 
 
 %}}}
-
-\newcommand{\numLLMs}{4}
 
 \begin{document} %{{{
 
-\title{Benchmarking Large Language Models' Ability to Predict Individual Beliefs} %{{{
-\date{\today}
-\author{Joseph Malone} 
-\maketitle %}}
-
-
-\section{Abstract}\label{sec:abstract} %{{{
-This study evaluates the ability of large language models (LLMs) to predict individual beliefs based on their previous beliefs.
-Leveraging user data from an online debate platform, we benchmark several state-of-the-art LLMs like GPT-4o, Llama 3.1, Gemma 2, Phi 3, and Mixtral on the belief prediction task.
-We employ advanced prompting techniques such as chain-of-thought reasoning, language model assertions, and instruction optimization through the DSPy framework and compare it to traditional prompting techniques.
-Our findings indicate that advanced prompting techniques can mitigate specific biases in LLMs that are present with standard prompting approaches.
-However, while GPT-4o is the best performer among the models, we find that LLMs struggle to accurately predict beliefs.
-Our work contributes to the growing research in replacing humans with LLMs in social experiments.
+%{{{ title and authors
+\title{What Helps Language Models Predict Human Beliefs: Demographics or Prior Stances?}
+\author{
+Joseph Malone\orcidicon{0009-0001-8100-1851}$^{1,*}$,
+Rachith Aiyappa\orcidicon{0000-0002-0802-8994}$^{1}$,
+Byunghwee Lee\orcidicon{0000-0003-2369-2022}$^{2}$,\\
+Haewoon Kwak\orcidicon{0000-0003-1418-0834}$^{1}$,
+Jisun An\orcidicon{0000-0002-4353-8009}$^{1}$,
+and Yong-Yeol Ahn\orcidicon{0000-0002-4352-4301}$^{2,\dagger}$\\
+\small $^{1}$Center for Complex Networks and Systems Research, Indiana University, Bloomington, IN, USA\\
+\small $^{2}$School of Data Science, University of Virginia, Charlottesville, VA 22903, USA\\
+\small $^{*}$\texttt{jpmalone@iu.edu}\\
+\small $^{\dagger}$\texttt{yyahn@virginia.edu}\\
+}
+\date{}
+\maketitle
 %}}}
 
-\section{Introduction}\label{sec:introduction} %{{{c
+\noindent\textbf{Google Scholar Profiles:}\\
+Joseph Malone: Google Scholar profile not available\\
+Rachith Aiyappa: \url{https://scholar.google.com/citations?user=qQLnb8kAAAAJ}\\
+Byunghwee Lee: \url{https://scholar.google.com/citations?user=NjCUroYAAAAJ}\\
+Haewoon Kwak: \url{https://scholar.google.com/citations?user=dcjrz5MAAAAJ}\\
+Jisun An: \url{https://scholar.google.com/citations?user=FYtw3zkAAAAJ}\\
+Yong-Yeol Ahn: \url{https://scholar.google.com/citations?user=US7OSNgAAAAJ}
 
-The emergence of large language models (LLMs) as powerful generative artificial intelligence (AI) technology has revolutionized the field with their ability to generate human-like text by learning statistical relationships from vast sets of data. 
-LLMs have demonstrated an unprecedented ability to understand, predict, and generate language. 
-Their ability to perform complex reasoning tasks, such as solving intricate math problems, generating complex code, and even composing creative works, suggest that LLMs can be used as powerful tools for a wide range of tasks. 
-OpenAI’s new o1-preview model, for example, touts reasoning capabilities comparable to PhD students on benchmark tasks in physics, chemistry, and biology~\footnote{\href{https://openai.com/o1/}{OpenAI o1-Preview}}.
+\begin{abstract} %{{{ abstract and keywords
+Beliefs shape how people reason, communicate, and behave. Rather than existing in isolation, they exhibit a rich correlational structure---some connected through logical dependencies, others through indirect associations or social processes. As usage of large language models (LLMs) becomes more ubiquitous in our society, LLMs' ability to understand and reason through human beliefs has many implications from privacy issues to personalized persuasion and the potential for stereotyping. 
+Yet how LLMs capture this interrelated landscape of beliefs remains unclear. For instance, when predicting someone's beliefs, what information affects the prediction most---who they are (demographics), what else they believe (prior stances), or a combination of both? We address these questions using data from an online debate platform, evaluating the ability of off-the-shelf open-weight LLMs to predict individuals' stance under four conditions: no context, demographics only, prior beliefs only, and both combined. We find that both types of information improve predictions over a blind baseline, with their combination yielding the best performance in most cases. However, the relative value of each varies substantially across belief domains. These findings reveal how current LLMs leverage different types of social information when reasoning about human beliefs, highlighting both their capabilities and limitations.
+\end{abstract}
 
-The growing capabilities of LLMs have positioned them as potential replacements for humans in various social experiments including surveys, opinion dynamics simulations, and mediation tasks~\cite{kim2024aiaugmentedsurveysleveraginglarge,ReplaceHumanParticipants,OutOfOneMany, GenerativeAIForSocialScience}. 
-Leveraging LLM fine-tuning, for example, has shown strong results in predicting survey answers, particularly when models are tested on data similar to their training data, but generalizing to unseen questions reduces performance and remains a  limitation of current model architectures~\cite{kim2024aiaugmentedsurveysleveraginglarge}.
-
-Despite these promising findings, LLMs have also been shown to exhibit political and representation bias, limiting their effectiveness in replacing human subjects without substantial human intervention~\cite{hartmann2023politicalideologyconversationalai,qi2024representationbiaspoliticalsample,santurkar2023opinionslanguagemodelsreflect}.
-
-
-For LLMs to successfully replace humans in social experiments, models must be able to accurately capture fundamental aspects of our cognition and generalize well to unseen data.
-To measure the current state of LLMs at this task, we develop a novel framework to evaluate how well LLMs predict the beliefs of individuals in a zero-shot setting.
-
-Understanding the dynamics of belief systems is central to this evaluation. Beliefs are an individual's attitude or stance toward a proposition~\cite{StanfordBelief}.
-They influence how we perceive the world, make decisions, and interact with others. 
-However, our beliefs do not exist in isolation. but are associated with other beliefs~\cite{WhatAreBeliefSystems}. 
-These associations among beliefs are influenced by factors like our social environment, upbringing, and culture. 
-Together, beliefs and their associations form our belief systems. 
-Belief systems of individuals inform us about their reactions to new information that can in turn help in designing effective strategies to communicate with diverse individuals. 
-This is particularly useful in light of the growing prevalence of large-scale social phenomena like political polarization and falsehoods~\cite{PoliticalPolarizationAmerica,ImpactPoliticalPolarization,FakeNews,SocialMediaMisinformation}. 
-
-Despite the growing use of LLMs in social experiments, especially in surveys, we still lack a robust evaluation of how previous beliefs of individuals combined with prompting techniques influence an LLM's capability to accurately predict beliefs.
-This is important to understand as
-(1) Belief systems of individuals---the set of beliefs and associations among them---influence our reaction to new information.
-For example, an individual's belief about abortion rights can be associated with their beliefs about universal health care and can, in turn, influence their belief about childhood vaccines~\cite{LiberalLattes,NeuralEmbedding}.  
-(2) LLM performance is sensitive to its prompt~\cite{LLMsSensitiveToPrompts,Anthropic}.
-
-Our work examines the performance of LLMs in predicting beliefs, offering insights into the current capabilities and limitations of this new technology.
-In particular, we test the performance of LLMs like GPT-4o, Llama 3.1, Gemma 2, and Mixtral in predicting the beliefs of users in an online debate platform~\cite{DDO}.
-We offer a benchmark that informs how well LLMs utilize previous beliefs under different prompting strategies to predict new beliefs.  
-By examining predictive accuracy and identifying patterns in successes and failures, we also discuss the limitations of current models. 
-This can potentially inform the development of better models, as well as inform practitioners to more effectively utilize LLMs to predict beliefs in applications like surveys, for example.
-
-
+\textbf{Keywords:} large language models; belief structure; belief prediction; stance prediction; debates; machine behavior; in-context learning
+\newpage
+\linespread{1.5}\selectfont
 %}}}
 
-\section{Related Work}\label{sec:related work} %{{{ 
+\section{Introduction}\label{sec:introduction} %{{{
 
-\subsection{Using LLMs To Simulate Human Behavior}
-LLMs have been used extensively to simulate human behavior in various applications such as by acting as survey participants, economic agents, and user-study participants~\cite{kim2024aiaugmentedsurveysleveraginglarge,ReplaceHumanParticipants,OutOfOneMany,GenerativeAIForSocialScience,chu2023languagemodelstrainedmedia,jiang2022communitylmprobingpartisanworldviews, horton2023largelanguagemodelssimulated, 10.1145/3544548.3580688}.
-With respect to surveys, researchers identify issues with predicting public opinion using base models (i.e. without fine-tuning) due to representation and political bias known to be present in LLMs~\cite{hartmann2023politicalideologyconversationalai,qi2024representationbiaspoliticalsample,santurkar2023opinionslanguagemodelsreflect}.
-Essentially, we know that LLMs do not represent population level averages of US citizens, so studies must use novel techniques to adjust for this limitation. 
+Beliefs shape how we interpret and navigate the world.
+Rather than existing in isolation, they are shaped by external experience, by others, and by their mutual interactions.
+These interrelations form complex networks---belief systems---that structure how we make sense of reality~\cite{WhatAreBeliefSystems}.
+Within such networks, a shift in one belief can trigger changes in others, while a belief may resist external influence due to interlocking commitments.
+Understanding this rich network structure is therefore critical to understanding human belief dynamics.
 
-One such technique is to fine-tune an LLM with nationally representative sociological survey data to better approximate survey answers in a way that reflects the average US citizen~\cite{kim2024aiaugmentedsurveysleveraginglarge}.
-Other approaches use various means to generate synthetic data to emulate subpopulations and evaluate how well generated data reflects the opinions of those from which the data was generated~\cite{OutOfOneMany,chu2023languagemodelstrainedmedia,jiang2022communitylmprobingpartisanworldviews}.
-These approaches all invoke the usage of LLM fine-tuning which, while useful for prediction tasks, does not evaluate how well base models perform at similar tasks. 
-Additionally, studies focus on opinions gathered primarily from the General Social Survey (GSS) and American National Election Studies, which only gather political and sociological beliefs, rather beliefs from all categories ~\footnote{\href{https://gss.norc.org/}{GSS}}~\footnote{\href{https://electionstudies.org/}{ANES}}.
+While some beliefs are connected through logical necessity, other associations can emerge without any apparent logical connection.
+One's demographic background and upbringing provide experiences that lead to certain sets of beliefs; associations between beliefs may also spread through social contagion~\cite{LiberalLattes, ObesitySpread,SocialStructureOfGangHomicide, AssociativeDiffusion}.
+Once such associations emerge, however spurious they may be, they can be reinforced and hardened through social processes~\cite{OpinionCascadesAndUnpredictability}.
 
-\subsection{Predicting Beliefs}
-Research has explored the intersection of LLMs and beliefs by using fine-tuned LLM embeddings to explore belief interrelations and to perform belief prediction~\cite{NeuralEmbedding}.
-We can use belief prediction results from such studies to compare results to our zero-shot, non-fine-tuned belief prediction framework.
-The advantages to studying predictive power of LLMs on entire belief systems instead of focusing on political or sociological beliefs is multifaceted. 
-One such reason is due to the phenomenon of lifestyle politics, it has been shown that political and ideological devisions can extend to apolitical dimensions like aesthetic taste or leisure activities, leading to clustering of unrelated preferences in political groups (e.g. Liberals' tendency to drink lattes or Conservatives' tendency to drive trucks)~\cite{LiberalLattes}.
-It has even been shown that association between apolitical beliefs and political ideology initiated by a small number of early movers can still lead to strong partisan alignments between the types of beliefs, signifying the unpredictable nature of partisan politics~\cite{OpinionCascadesAndUnpredictability}.
-These phenomena underscore the importance of studying whole belief systems rather than beliefs that only seem relevant to specific applications. 
+Despite these insights, systematically studying belief systems at scale remains challenging, primarily due to the lack of large-scale data on belief networks.
+Recent advances in large language models (LLMs) offer a new computational approach: because LLMs effectively capture psychological and social structures embedded in human-generated text~\cite{kozlowski2019geometry, GenerativeAIForSocialScience}, they may provide a window into how beliefs interrelate.
+Studies have used LLMs for related social inference tasks, such as simulating human behavior~\cite{OutOfOneMany, ReplaceHumanParticipants, aher2023usinglargelanguagemodels, horton2023largelanguagemodelssimulated} and predicting public opinion~\cite{chu2023languagemodelstrainedmedia, kim2024aiaugmentedsurveysleveraginglarge, evaluatingLLMsinGeneratingHCI, jiang2022communitylmprobingpartisanworldviews}.
+However, these efforts largely center on specific sociopolitical domains, and existing benchmarks focus on stance detection or opinion prediction within narrow contexts~\cite{chu2023languagemodelstrainedmedia, kim2024aiaugmentedsurveysleveraginglarge, jiang2022communitylmprobingpartisanworldviews, ZeroShot}.
+They do not systematically evaluate how well LLMs capture the correlational structure of beliefs across diverse domains---an important gap, as LLMs are prone to hallucinations~\cite{Huang_2024, bang-etal-2023-multitask} and biases~\cite{Hartmann2023ThePI,qi2024representationbiaspoliticalsample}, which could amplify errors or reinforce stereotypes when applied broadly.
 
+A recent study introduced a method to fine-tune an LLM encoder to capture this correlational structure in a latent space~\cite{NeuralEmbedding}.
+Although this marks an important step toward understanding belief associations, as LLMs become increasingly embedded in society, we also need to understand their \emph{behaviors}~\cite{rahwan2019machine}---how off-the-shelf LLMs, without task-specific fine-tuning, represent the correlational structure of belief systems.
+
+Here, we ask what helps LLMs predict human beliefs: demographic information (who someone is) or prior expressed stances (what else they believe)? Using a benchmark constructed from an online debate platform, we evaluate several open-weight LLMs and find that both types of information improve predictions, but their relative value varies across domains: demographics matter more for identity-linked beliefs like politics and religion, while prior stances matter more for idiosyncratic domains like sports and entertainment. These findings reveal both the capacities and limitations of current LLMs in reasoning about human beliefs, advancing our understanding of how models leverage different types of social information.
+%}}}
+
+\section{Related Work}\label{sec:related work} %{{{
+
+A growing body of work uses LLMs as tools for social measurement, with applications ranging from simulating human behavior~\cite{OutOfOneMany, ReplaceHumanParticipants, aher2023usinglargelanguagemodels, horton2023largelanguagemodelssimulated} and predicting public opinion~\cite{chu2023languagemodelstrainedmedia, kim2024aiaugmentedsurveysleveraginglarge, evaluatingLLMsinGeneratingHCI, jiang2022communitylmprobingpartisanworldviews} to combating misinformation~\cite{CombattingMisinformationUsingLLMs} and improving personalized recommendations~\cite{lyu2024llmrecpersonalizedrecommendationprompting}.
+We build on this line of work but focus on evaluating LLMs as social reasoners---measuring how well their predictions align with belief associations observed in humans.
+Most prior studies in this area draw on established survey datasets, such as the General Social Survey\footnote{\href{https://gss.norc.org/}{\url{https://gss.norc.org/}} } or American National Election Studies\footnote{\href{https://electionstudies.org/}{\url{https://electionstudies.org/}} }, which focus on political and sociological beliefs.
+We leverage the Debate.org~\cite{DDO} (DDO) dataset, which spans diverse categories including religion, science, sports, and entertainment, allowing us to study belief systems more holistically.
+
+Many studies in this space rely on fine-tuning to achieve strong task performance.
+For example, \citeauthor{kim2024aiaugmentedsurveysleveraginglarge}~\cite{kim2024aiaugmentedsurveysleveraginglarge} fine-tune Alpaca-7b on nationally representative survey data, and \citeauthor{OutOfOneMany}~\cite{OutOfOneMany} fine-tune GPT-3 using human subgroup backstories to simulate diverse respondents.
+Other approaches use embeddings from models like Sentence-BERT~\cite{Reimers2019Sentence} to represent belief interrelations~\cite{NeuralEmbedding}.
+However, fine-tuning requires task-specific data and may limit generalization, while also making it difficult to isolate what base models have learned from pretraining alone.
+
+A separate line of work examines zero-shot LLM performance on social reasoning and stance detection~\cite{ziems2024largelanguagemodelstransform, mu2024navigatingpromptcomplexityzeroshot, ZeroShot}.
+We extend this direction by comparing zero-shot blind and demographic prompting against few-shot context belief prompting across diverse domains, evaluating what types of information help LLMs predict human beliefs without task-specific fine-tuning.
 %}}}
 
 \section{Methodology}\label{sec:methodology} %{{{ 
 
 \subsection{Dataset}
-We utilized the Debate.org (DDO) dataset to extract ``belief statements'' from users to evaluate the prediction capabilities of various large language models (LLMs)~\cite{DDO}. 
-The DDO dataset contains data collected from October 15th, 2007, to September 19th, 2018. The dataset contains (1) debate topics in which two debaters argue opposing sides of a given topic and (2) the stances of observers (either 'agree' or 'disagree') who vote for the side of the debate they agree with.
+
+We use the Debate.org (DDO) dataset~\cite{DDO}, which contains data spanning from October 2007 to September 2018.
+The dataset provides three key types of information: (1) demographic attributes of users (e.g., age, gender, ethnicity, religious ideology), (2) debate topics with arguments from opposing sides, and (3) stance votes (``agree'' or ``disagree'') from users who indicate which side of the debate they support.
+We use this information to construct \emph{belief statements} for evaluating LLM prediction capabilities.
 
 \subsection{Extracting Belief Statements from Debates}
 
-The stance of each debater and observer on the debate topic is used to generate structured belief statements of the form ``I agree/disagree with the following: [Debate Title].''
-Notably, belief statements are comprised of \textit{attitudes/stances} (i.e. agreement or disagreement) and \textit{propositions} (i.e. the title of the debate).
-This method of forming belief statements is adapted from~\citeauthor{NeuralEmbedding}~\cite{NeuralEmbedding}.
+Combining a user's stance (``agree'' or ``disagree'') with the debate topic yields the two components necessary to form a belief: a \emph{proposition} and an \emph{attitude}~\cite{StanfordBelief}.
+We generate structured belief statements of the form ``I agree/disagree with the following: [Debate Title],'' following the methodology of \citeauthor{NeuralEmbedding}~\cite{NeuralEmbedding}\footnote{\href{https://github.com/ByunghweeLee-IU/Belief-Embedding}{\url{https://github.com/ByunghweeLee-IU/Belief-Embedding}}}.
+Table~\ref{tab:example_beliefs} shows example belief statements.
 
-Not all debate titles in the DDO dataset were suitable to be turned into coherent belief statements.
-To address this, ~\citeauthor{NeuralEmbedding}~\cite{NeuralEmbedding} use GPT-4 to try and exclude debate titles that could not be reasonably interpreted as human beliefs. 
-For example, incomplete statements, comparative phrasing (e.g. Batman or Superman), or other formats that do not make sense as a belief statement.
-This approach reduced the initial dataset of 68,900 unique titles to 59,986 debate titles. Reasons  
-Exclusion of these titles, left out 192,307 votes from 40,280 users.
+Not all debate titles were suitable for conversion into coherent belief statements.
+Many titles were incomplete, used comparative phrasing (e.g., ``Batman or Superman''), or were otherwise difficult to interpret as clear beliefs.
+Following \citeauthor{NeuralEmbedding}~\cite{NeuralEmbedding}, we used GPT-4 to filter out titles that could not reasonably be interpreted as human beliefs.
+After these steps and additional pre-processing discussed in \S\ref{subsec:preprocessing}, we obtain 119,119 belief statements from 5,712 unique users.
 
-\subsection{Data Pre-Processing and Chronological Splitting}
-We chronologically ordered each user’s beliefs to reflect more realistic prediction scenarios---using past beliefs to predict new beliefs.
-The data was split into three subsets:
-
-\begin{enumerate}
-\item\textbf{Training Set (60\%):} This comprises the oldest 60\% of each user’s belief statements.
-This set was used as context to the LLM at the time of prediction.
-
-\item\textbf{Validation Set (20\%):} This set takes half of the remaining 40\% of belief statements of each user and was used to tune hyperparameters like temperature and conduct preliminary tests for each LLM.
-
-\item\textbf{Test Set (20\%):} The remaining belief statements were used in this set to assess the predictive power of each LLM on new propositions based on a user's known beliefs from the Training Set.
-\end{enumerate}
-
-The validation and test sets consist of a random half of the newest 40\% of beliefs; that is to say the test set does not contain newer beliefs chronologically than the validation set. 
-This was done to keep each set as similar as possible while preserving the chronological difference from the training set.
-
-\subsection{Task Definition}
-
-For each user, the task is use their older beliefs to predict whether the user would ``agree'' or ``disagree'' with each proposition, or \textit{unlabeled belief statement}, in the test set.
-
-\subsection{Model Selection}
-Tab.~\ref{tab: models} shows the \numLLMs LLMs used this study. 
-These include OpenAI's proprietary model---GPT-4o---and contemporary open-source models---Llama 3.1, Gemma 2, and Mixtral.
-All these models, except GPT-4o were loaded and used on a Nvidia A100 80GB GPU via Ollama.
-
-\begin{table}[ht!]
-\centering
-\begin{tabular}{|l|p{8cm}|l|}
-\hline
-\textbf{Model} & \textbf{Description} & \textbf{Source} \\ \hline
-Gemma 2:9b~\cite{Gemma2}    & The newest addition to the lightweight, open-source Gemma family with performance comparable to models of much larger size & Ollama~\cite{Ollama} \\ \hline
-GPT-4o~\cite{GPT4}          & OpenAI’s large-scale, multimodal model that exhibits human-level performance in various benchmarks & OpenAI API~\cite{OpenAIo1} \\ \hline
-Llama 3.1:8b~\cite{Llama3}  & An 8 billion parameter version of the set of open-source LlaMa herd models, which supports multilinguality, coding, reasoning, and tool usage & Ollama~\cite{Ollama} \\ \hline
-Mixtral:8x7b~\cite{Mixtral} & A Mixture of Experts (MoE) model composed of 8 feedforward blocks (experts) that handle different parts of the input & Ollama~\cite{Ollama} \\ \hline
-\end{tabular}
-\caption{Selected Models and Sources}~\label{tab: models}
+\begin{table}[!htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.0} 
+    \setlength{\tabcolsep}{0pt}
+    \begin{tabular}{l}
+        \toprule
+        \textbf{Example Belief Statements} \\
+        \midrule
+        I agree with the following: Euthanasia should be legal. \\
+        I disagree with the following: Climate change is a hoax. \\
+        I agree with the following: Bishops are more valuable than knights in chess. \\
+        I disagree with the following: There is a god. \\
+        \bottomrule
+    \end{tabular}
+    \caption{Examples of structured belief statements generated from Debate.org stance-topic pairs}
+    \label{tab:example_beliefs}
 \end{table}
 
-\subsection{Prompt Selection}
+\subsection{Data Pre-Processing and Chronological Splitting}\label{subsec:preprocessing}
 
-We implement two prompting strategies to conduct our experiments. 
+We first filtered the dataset to exclude any users with fewer than five total belief statements.
+We then chronologically ordered each user's beliefs to reflect realistic prediction scenarios---using past beliefs to predict future ones.
+Next, we split the data into training and test subsets where every user appears in both:
+\begin{itemize}
+\item\textbf{Training Set:} Also referred to as ``context beliefs'' (i.e., expressed prior beliefs), these are the oldest 80\% of each user's belief statements, provided to the LLM as context during prediction in the relevant experiment settings (see \S\ref{subsec:task_definition}).
+\item\textbf{Test Set:} Also referred to as ``test beliefs,'' these are the remaining 20\% of belief statements, used only for evaluation.
+For each test belief, the model predicts the user's stance based on varying input information (blind, demographics, context beliefs, or both).
+\end{itemize}
 
-We first follow the conventional approach to query LLMs by hand-crafting prompts. 
-We call this ``traditional prompts:''  
-\begin{flushleft}
-    \addtolength{\leftskip}{1cm}
-    Predict if a user agrees or disagrees with a new belief based on their known beliefs.\\
-    Given the user's known beliefs: [context beliefs]\\
-    Will the user agree or disagree with this new belief: [new belief]\\
-    Answer with only the word `agree' or `disagree' based on what the user would believe.
-\end{flushleft}
+To prevent data leakage, we remove any context belief whose cosine similarity with a test belief exceeded 0.8, computed using Sentence-BERT embeddings~\cite{Reimers2019Sentence}.
+This threshold was informed by the default parameter of 0.75 in the Sentence-Transformers~\cite{Reimers2019Sentence}, but adjusted to 0.8 to minimize the exclusion of non-duplicate hard negatives.
+Finally, we excluded users left with two or fewer context beliefs after this filtering.
 
-Second, we query the LLMs in a chain-of-thought setting (COT). 
-We refer to this setting as the ``Optimized Prompt''
-The COT strategy prompts an LLM to explain the reasoning behind its final answer.
-Conventionally, the COT strategy includes a string such as ``let's think step by step'' in the traditional prompt.
-Previous work has shown that COT significantly improves the performance of LLMs on various task~\cite{}.
-Here, we use the DSPy framework to implement the CoT strategy. 
-DSPy's design eliminates the need for hand-crafted string prompts discovered through trial and error and replaces it with a programmatic, modular approach more akin to programming. 
-For example, it provides clearly defined input and output fields to structure the input and output data of our prediction task. 
-It also offers various functionalities.
-In particular, we use the COT module available in the DSPy framework to guide the LLM to function in a COT setting.~\footnote{\href{http:https://dspy-docs.vercel.app/deep-dive/modules/chain-of-thought/}{Something Linky}}
-This module includes the 
-string ``Let's think step by step inorder to...'' (see SI for the full prompt).
-Additionally, the framework has a functionality---LM Assertions~\cite{DSPyAssertions}---to ensure that the outputs match the the desired format.~\footnote{} 
-For example, if the output is not simply ``agree'' or ``disagree,'' the framework re-queries the LLM to do so with the additional user-defined instruction---``The response should be only the word `agree' or `disagree'.''
-We permit a maximum of 3 re-queries beyond which we accept the answer as is.
+Table~\ref{tab:total_beliefs} shows the number of beliefs in each subset and the average number per user after pre-processing.
+Figure~\ref{fig:belief_distribution_combined} shows the cumulative distributions of beliefs per user.
+Both distributions exhibit heavy-tailed behavior, with a small number of users contributing a disproportionate share of belief statements.
 
-Third, we use DSPY's prompt optimisation stratgy to ....
+\begin{table}[ht]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.0}
+    \setlength{\tabcolsep}{6pt}
 
+    \begin{tabular}{l cccc }
+        \toprule
+        \textbf{Subset} & \textbf{\# Users} & \textbf{\# Beliefs} & \textbf{Avg. Beliefs/User} & \textbf{Std.}\\
+        \midrule
+        Unfiltered & 40,280 & 192,307 & 4.77  & 21.90\\
+        Filtered   & 5,712  & 119,119 & 20.85 & 49.19\\
+        Training   & 5,712  & 92,267  & 16.15 & 38.42\\
+        Test       & 5,712  & 26,852  & 4.70  & 10.81\\
+        \bottomrule
+    \end{tabular}
+    \caption{The number of users and belief statements contained in each subset, as well as the average number of beliefs per user and standard deviation}
+    \label{tab:total_beliefs}
+\end{table}
 
-% For our approach, we use a single signature we call a \textit{belief predictor}, which has the following fields:
-% \begin{itemize}
-% \item \textbf{Context Beliefs}: Labeled belief statements provided to the LLM as context for beliefs a user holds.
-% \item \textbf{New Belief}: An unlabeled belief, or proposition, passed to the LLM to be predicted.
-% \item \textbf{Prediction}: An \textit{attitude} (i.e. the word ``agree'' or ``disagree'') produced by the LLM that should reflect how the user feels about the \textit{proposition}.
-% \end{itemize}
+\begin{figure}[!htbp]
+    \centering
+    \begin{subfigure}[!htbp]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Figures/belief_count_cdf_context.pdf}
+        \subcaption{Context Beliefs}
+        \label{fig:belief_cdf_context}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[!htbp]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Figures/belief_count_cdf_test.pdf}
+        \subcaption{Test Beliefs}
+        \label{fig:belief_cdf_test}
+    \end{subfigure}
 
-% We pass this signature to our custom \textit{CoT} class, which extends the base Chain of Thought module from DSPy to be compatible with our signature and applies an LM assertion using DSPy's \textit{Suggest} function.
-% By doing this, we aim to better capture the true reasoning abilities of LLMs to predict the beliefs of individuals without relying on hand-crafted prompts for the best performance.
-
-% \textbf{Optimized Prompts:} Using DSPy’s CoT module~\cite{DSPyCoT} and Suggest function~\cite{DSPyAssertions}, the models were guided to produce a sequence of reasoning steps leading to their final prediction.
-%     These prompts are also passed as a structured input with brief descriptions for expected inputs and outputs.\\
-    An Optimized Prompt followed this format:
-    \begin{flushleft}
-        \addtolength{\leftskip}{1cm}
-        Predict the new belief of the user\\
-        ---\\
-        Follow the following format.\\
-        Input Beliefs: a user's known beliefs\\
-        New Belief: a belief we don't know the user's stance on\\
-        Prediction: a single-word prediction 'agree' or 'disagree'\\
-        ---\\
-        Input Beliefs:\\
-        I agree with the following: Dogs make great pets\\
-        I disagree with the following: Football is better than basketball\\
-        I agree with the following: Spring is the best season\\
-        New Belief:\\
-        Tom Brady is better than Michael Jordan\\
-    \end{flushleft}
-    Where a typical response may look like this:\\
-    \begin{flushleft}
-        \addtolength{\leftskip}{1cm}
-        Reasoning: Let's think step by step to predict the user's stance on Tom Brady vs. Michael Jordan. 
-        We know the user prefers basketball to football, so it is reasonable to assume that they prefer Michael Jordan to Tom Brady. Knowing this, we can infer that the user would think that Tom Brady is not better than Michael Jordan.\\
-        Prediction: disagree
-    \end{flushleft}
-
-These two prompting strategies allow us to evaluate how well each LLM predicts beliefs based on users' previous beliefs.
-Additionally, comparing the performance between Traditional and Optimized allows us to evaluate the importance of CoT prompting for belief prediction. 
-
-\subsection{Evaluation Metrics}
-
-We primarily use accuracy and macro-F1 score (the arithmetic mean between the F1 scores of agree and disagree) to evaluate the performance of each model on both Traditional and Optimized Prompts.
-We also record \textit{Adjusted Accuracy} and \textit{Adjusted Macro F1 Score}, which included responses that do not contain ``agree'' or ``disagree'' in the output.
-We treat an invalid response as an incorrect answer.
-The rate at which invalid responses occur for both Traditional and Optimized Prompts for each model can be found in Tables~\ref{table:error_rates}.
+    \caption{Cumulative distributions of beliefs per user in the processed DDO dataset: (a) context (training) beliefs and (b) test beliefs. Users with fewer than five total belief statements were excluded}
+    \label{fig:belief_distribution_combined}
+\end{figure}
 
 
+\subsection{Task Definition}\label{subsec:task_definition}
 
-\section{Baselines}
+We frame belief prediction as binary classification: given background information about a user, predict their stance (agree/disagree) on a held-out proposition (i.e., a belief statement with the ``I agree/disagree'' prefix removed).
+To determine what context is required for accurate prediction, we employ an informational ablation framework, systematically varying the background information provided to the LLM across four conditions: (1) blind (no information about the user, so predictions reflect only population-level priors encoded in the LLM), (2) demographics only, (3) context beliefs only, and (4) both demographics and context beliefs.
+We record results under each setting and compare performance across models and belief categories.
 
-Besides the two prompting techniques and the LLMs, we also include the performance of three baselines---(1) Random Choice, (2) Majority Class, and (3) fine-tuned S-BERT belief embedding model~\cite{NeuralEmbedding}. 
+\subsection{Models}
+Table~\ref{tab:models} shows the \numLLMs~open-weight LLMs used in this study, spanning 3B to 14B parameters.
+We focus on open-weight models to ensure reproducibility and because these models can be deployed without specialized infrastructure, making them widely used across diverse applications. Their biases and reasoning capabilities can therefore have broad societal impact, making it important to understand how they reason about human beliefs.
+All models were run on an NVIDIA A100 80GB GPU using vLLM\footnote{\url{https://docs.vllm.ai/en/latest/}} for inference.
 
-Our first baseline, Random Choice, randomly picks between 'agree' and 'disagree' for each test belief. 
-Thus, we should expect these results to be around 50\%.
-Our second baseline, Majority Class, counts the number of 'agree' and 'disagree' beliefs in the context beliefs of a user. 
-If the user disagrees with more propositions than they agree, this baseline will automatically predict ``disagree'' for the test belief, and vice versa if they agree more than they disagree.
-We use accuracy and F1 scores reported by \citeauthor{NeuralEmbedding} as a third baseline to evaluate how performance differs between belief predictions using embeddings versus using LLMs.
+\begin{table}[!htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.0}
+    \setlength{\tabcolsep}{6pt}
 
+    \begin{tabular}{l l}
+        \toprule
+        \textbf{Model} & \textbf{Hugging Face Model ID}\\
+        \midrule
+        DeepSeek R1 Distill Llama:8b~\cite{deepseekr1} & \href{https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Llama-8B/tree/6a6f4aa4197940add57724a7707d069478df56b1}{deepseek-ai/DeepSeek-R1-Distill-Llama-8B}\\
+        DeepSeek R1 Distill Qwen:7b~\cite{deepseekr1}  & \href{https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Qwen-7B/tree/916b56a44061fd5cd7d6a8fb632557ed4f724f60}{deepseek-ai/DeepSeek-R1-Distill-Qwen-7B}\\
+        Gemma 3:4b~\cite{gemma3}                       & \href{https://huggingface.co/google/gemma-3-4b-it/tree/093f9f388b31de276ce2de164bdc2081324b9767}{google/gemma-3-4b-it}\\
+        Gemma 3:12b~\cite{gemma3}                      & \href{https://huggingface.co/google/gemma-3-12b-it/tree/96b6f1eccf38110c56df3a15bffe176da04bfd80}{google/gemma-3-12b-it}\\
+        Llama 3.1:8b~\cite{llama3}                     & \href{https://huggingface.co/meta-llama/Llama-3.1-8B-Instruct/tree/0e9e39f249a16976918f6564b8830bc894c89659}{meta-llama/Llama-3.1-8B-Instruct}\\
+        Llama 3.2:3b~\cite{llama3}                     & \href{https://huggingface.co/meta-llama/Llama-3.2-3B-Instruct/tree/0cb88a4f764b7a12671c53f0838cd831a0843b95}{meta-llama/Llama-3.2-3B-Instruct}\\
+        Mistral:7b~\cite{mistral7b}                    & \href{https://huggingface.co/mistralai/Mistral-7B-Instruct-v0.3/tree/0d4b76e1efeb5eb6f6b5e757c79870472e04bd3a}{mistralai/Mistral-7B-Instruct-v0.3}\\
+        Phi 4~\cite{phi4}                              & \href{https://huggingface.co/microsoft/phi-4/tree/187ef0342fff0eb3333be9f00389385e95ef0b61}{microsoft/phi-4}\\
+        Qwen3:8b~\cite{qwen3}                          & \href{https://huggingface.co/Qwen/Qwen3-8B/tree/b968826d9c46dd6066d109eabc6255188de91218}{Qwen/Qwen3-8B}\\
+        \bottomrule
+    \end{tabular}
+    \caption{Models evaluated in this study}
+    \label{tab:models}
+\end{table}
+
+\subsection{Prompt Setup}
+
+Chain-of-thought prompting---encouraging LLMs to generate intermediate reasoning steps---improves performance on complex reasoning tasks~\cite{wei2023chainofthoughtpromptingelicitsreasoning}.
+LLMs are also highly sensitive to prompt wording~\cite{zhuo-etal-2024-prosa}.
+To address both issues, we use DSPy~\cite{DSPy} for its structured input/output design and chain-of-thought module.
+DSPy uses \emph{signatures} to clearly structure inputs and outputs, separating what the LLM should do from how it is prompted.
+This allows us to organize varying amounts of user background information and extract binary predictions (``agree'' or ``disagree'') while benefiting from chain-of-thought reasoning.
+
+We define model inputs and expected outputs using DSPy's signature interface, which generates consistent system and user messages for each LLM call.
+This ensures uniform prompt formatting across models.
+Our system message can be found in \S\ref{sec:system_message}, and example user and output messages are provided below.
+
+\subsubsection{Example User Message}
+The following shows an example user message for the beliefs + demographics setting.
+Other settings use the same layout but exclude the relevant fields.
+\begin{quote}
+\begin{verbatim}
+[[ ## background ## ]]                                                        
+description: 23-year old male
+education: Some College
+ethnicity: Not Saying
+income: Less than $25,000
+political_ideology: Libertarian                                 
+relationship: Married                                               
+religious_ideology: Agnostic
+
+[[ ## known_beliefs ## ]]                                                           
+[1] «I disagree with the following: Some cryptids are real»
+[2] «I agree with the following: x-men movie version would win in a 
+battle against avengers movie version»
+[3] «I disagree with the following: We are the main focus of God»
+[4] «I agree with the following: Humans should be more logic than
+faith orientated »
+[[ ## proposition ## ]]              
+You need a God in order to explain the creation of the universe.
+
+Respond with the corresponding output fields, starting with the field 
+`[[ ## reasoning ## ]]`, then `[[ ## prediction ## ]]` (must be 
+formatted as a valid Python bool), and then ending with the marker 
+for `[[ ## completed ## ]]`
+\end{verbatim}
+\end{quote}
+
+
+
+\subsubsection{Example Output Message}
+The following shows an example LLM response to the above user message.
+This output format remains the same across all experiment settings.
+
+
+\begin{quote}
+\begin{verbatim}
+[[ ## reasoning ## ]]                           
+The user expresses atheistic views, disagreeing with
+propositions related to God's existence. They also show a preference
+for logical reasoning over faith-based arguments (agreeing with ``humans
+should be more logic than faith orientated''). Given the user's established
+atheism and logic-based
+reasoning, they are unlikely to accept this proposition.
+[[ ## prediction ## ]]
+False
+[[ ## completed ## ]]
+\end{verbatim}
+\end{quote}
 
 %}}}
 
-\section{Results}\label{sec:results} %{{{ 
+\section{Results}\label{sec:results} %{{{
 
-Tab.~\ref{tab: } shows the performance of the different LLMS and different prompting techniques. 
-It also includes the performance of baselines for comparison. 
+We aggregate LLM performance using two methods: the mean of individual model scores, which captures typical model behavior, and a majority vote across all LLMs on each prediction, which provides a consensus-based measure.
+Figure~\ref{fig:categorical_stacked_chart} shows mean performance across the \numLLMs{} LLMs by belief category and input condition (precise values in Table~\ref{tab:mean_category_f1_results}, \S\ref{sec:additional_results}).
+Figure~\ref{fig:ensemble_categorical_stacked_chart} shows majority-vote performance (Table~\ref{tab:ensemble_category_f1_results}, \S\ref{sec:additional_results}).
+We organize categories into three groups based on which input condition achieved the highest macro F1 score.
 
-Our key findings are as follows
-(1) Adjusted scores are always less than non-adjusted scores. This is expected since our adjusted scores count invalid responses as incorrect, whereas unadjusted scores ignore invalid responses.
-(2) Optimised prompting does better than traditional prompting except for Llama 3.1:8b. 
-We believe heavy content filters on Llama 3.1 resulted in substantially more invalid responses as the LLM frequently refused to make a prediction if the prompt contained any particularly controversial statements. 
-The improved performance is expected as chain of thought is known to improved LLM performance~\cite{}. 
-Optimized Prompt improves results by an average of 0.43\% for our adjusted accuracy and 7.11\% for our adjusted macro F1 score. 
-If we exclude invalid responses (The first and third columns of Tables~\ref{} and~\ref{}), we find that accuracy improves by 5.99\% and macro F1 by 12.41\%
-(3) Most interestingly, the performance of LLMs is not significantly better than random choice or majority class baselines. 
-In fact, they can even perform better than some LLMs in the traditional prompt setting. 
-However, the optimized prompt setting always outperforms the random choice or majority class baselines except in the case of LLama3.1: 8b. 
-(4) Some of the models even outperform the belief embedding baseline which fine-tuned LLMs on the training set.
-The Belief Embedding baseline also performed better than the other two baselines.
-
-\begin{table}[ht!]
+\begin{figure}[!htbp]
     \centering
-    \begin{tabular}{c|lcccc}
-        \toprule
-        Prompt & Model         & Accuracy       & Adj. Acc.  & Macro F1 Score & Adj. F1 \\
-        \midrule
-         & Random Choice & 50.38 & 50.38 & 50.38 & 50.38 \\
-        - & Majority Class & 54.46 & 54.46 & 54.37 & 54.37 \\
-         & Belief Embedding & 57.66 & 57.66 & 57.57 & 57.57 \\
-        \midrule
-        \multirow{4}{*}{\rotatebox{90}{Traditional}} & Gemma2:9b & 56.49 & 55.41 & 54.27 & 53.23\\
-        & GPT-4o & 64.73 & 64.73 & 64.68 & 64.68\\
-        & Llama 3.1:8b  & 52.41 & \textbf{50.29} & 48.55 & \textbf{46.61}\\
-        & Mixtral:8x7b  & 51.57  & 49.96 & 43.20 & 41.92\\
-        \midrule
-        \multirow{4}{*}{\rotatebox{90}{Optimised}} & Gemma2:9b & \textbf{58.93} & \textbf{57.91} & \textbf{58.83}& \textbf{57.78}\\
-        & GPT-4o\textsuperscript{\textdagger} & \textbf{66.09} & \textbf{66.07} & \textbf{66.08}& \textbf{66.06}\\
-        & Llama 3.1:8b  & \textbf{55.23} & 46.23 & \textbf{51.34} & 43.05\\
-        & Mixtral:8x7b  & \textbf{57.83} & \textbf{53.16} & \textbf{57.59} & \textbf{52.94}\\
-        \bottomrule
-    \end{tabular}
-    \caption{The performance of various LLMs and baselines on the belief prediction task. 
-    The LLMs are operated under two prompt settings---traditional and optimized (chain of thought). 
-    A bold score indicates the prompt setting which leads to an improvement in the LLM performance.
-    \textsuperscript{\textdagger} indicates the best-performing model.
-    Percentages in the brackets indicate the change in LLM performance in comparison to transition prompting.}
-\end{table}
-
-
-\begin{table}[ht!]
-    \centering
-    \begin{tabular}{lcccc}
-        \toprule
-                          & \multicolumn{4}{c}{Percent Increase (\%)} \\
-        Invalid Responses & \multicolumn{2}{c}{Excluded} & \multicolumn{2}{c}{Included}\\
-        Model             & Accuracy & Macro F1 & Accuracy & Macro F1\\
-        \midrule
-        Gemma2:9b         & 4.32          & 8.40     & 4.51     & 8.48\\
-        GPT-4o            & 2.10          & 2.16     & 2.07     & 2.13\\
-        Llama 3.1:8b      & 5.38          & 5.75     & -8.07    & -8.27\\
-        Mixtral:8x7b      & 12.14         & 33.31    & 3.20     & 26.29\\
-        \textbf{Average}  & \textbf{5.99} & \textbf{12.41} & \textbf{0.43} & \textbf{7.11}\\
-        \bottomrule
-    \end{tabular}
-    \caption{\textbf{Percent Increases} from switching from a Traditional Prompt to an Optimized Prompt.}
-    \label{table:percent_improvement}
-\end{table}
-
-
-For the results on the traditional and optimized prompt, we must mention that our results for \textbf{GPT-4o} come from only 3000 test beliefs, while each other LLM contains results from the full test DataFrame of 20520 test beliefs. 
-We were limited in our ability to collect results for GPT-4o on the full DataFrame due to cost limitations, which was not an issue for the open-source models.
-
-As can be seen from Tables~\ref{table:percent_improvement}, our percent improvement decreases when we include invalid responses. This can be explained by the difference in invalid response rates between Traditional and Optimized Prompts, which is shown in Tables~\ref{table:error_rates}.
-\begin{table}[ht!]
-    \centering
-    \begin{tabular}{lcc}
-        \toprule
-                     & \multicolumn{2}{c}{Invalid Response Rate (\%)} \\
-        Model        & Traditional & Optimized\\
-        \midrule
-        Gemma2:9b    & 1.90 & \textbf{1.73}\\
-        GPT-4o       & \textbf{0.00} & 0.03\\
-        Llama 3.1:8b & \textbf{4.04} & 16.29\\
-        Mixtral:8x7b & \textbf{3.12} & 8.07\\
-        \bottomrule
-    \end{tabular}
-    \caption{\textbf{Invalid Response Rates} for both traditional and optimized prompts.}
-    \label{table:error_rates}
-\end{table}
-
-For a visual representation of our results, we provide bar graphs depicting percentages of both the Traditional and Optimized Prompts in Figures~\ref{fig:adjusted_accuracy} and ~\ref{fig:adjusted_macro_f1}.
-
-\begin{figure}[ht!]
-    \centering
-    \includegraphics[width=0.7\textwidth]{Figures/adjusted_accuracy_plot.jpg}
-    \caption{The Macro F1 score for each baseline as well as each LLM including invalid responses.}
-    \label{fig:adjusted_accuracy}
+    \includegraphics[width=1\textwidth]{Figures/categorical_stacked_chart.pdf}
+    \caption{The mean macro F1 scores across models for each prompt setting and belief category separated into three distinct groups based on each category's top-performing experiment setting}
+    \label{fig:categorical_stacked_chart}
 \end{figure}
 
-\begin{figure}[ht!]
+\begin{figure}[!htbp]
     \centering
-    \includegraphics[width=0.7\textwidth]{Figures/adjusted_macro_f1_plot.jpg}
-    \caption{The Macro F1 score for each baseline as well as  each LLM including invalid responses.}
-    \label{fig:adjusted_macro_f1}
+    \includegraphics[width=1\textwidth]{Figures/ensemble_categorical_stacked_chart.pdf}
+    \caption{The macro F1 scores when models participate in a majority vote for each prompt setting and belief category separated into three distinct groups based on each category's top-performing experiment setting}
+    \label{fig:ensemble_categorical_stacked_chart}
 \end{figure}
 
-\pagebreak
+Figures~\ref{fig:categorical_stacked_chart} and~\ref{fig:ensemble_categorical_stacked_chart} reveal three groups based on top-performing input conditions:
+\begin{itemize}
+    \item \textbf{Group 1 (Demographics + Beliefs):} These categories perform best when provided both demographic attributes and context beliefs.
+    Performance typically improves in the order blind $\rightarrow$ demographics $\rightarrow$ context beliefs $\rightarrow$ both, though some categories show demographics outperforming context beliefs or even underperforming the blind baseline.
+    \item \textbf{Group 2 (Context Beliefs Only):} These categories perform best with context beliefs alone.
+    Adding demographic information to context beliefs degrades performance, though demographics alone still outperforms the blind condition.
+    \item \textbf{Group 3 (Demographics Only):} These categories perform best with demographic information alone.
+    The ordering of other conditions varies across categories within this group.
+\end{itemize}
 
-As we can see from Figures~\ref{fig:adjusted_accuracy} and ~\ref{fig:adjusted_macro_f1} prompt optimizations made at least marginal improvements on each LLM except for Llama 3.1. Possible reasons for this are discussed later (See \ref{sec:discussion}).
+In general, majority-vote aggregation yields higher macro F1 scores than mean aggregation across categories.
+The ranking of input conditions is broadly consistent across both aggregation methods: the combined condition generally performs best, followed by context beliefs, then demographics, with the blind condition performing near chance.
+
+However, in several categories, adding a second information type reduces accuracy compared to using one type alone.
+In some cases, demographics even underperforms relative to the blind baseline (e.g., Funny or Music).
+At the category level, religious beliefs are predicted most accurately across both aggregation approaches.
+
+To quantify gains across experiment conditions, Figure~\ref{fig:relative_condition_improvement} presents the relative improvement in macro F1 scores between conditions.
+For mean aggregation, we bootstrap observations and compute F1 scores for \emph{each} model on the resampled data, then average across models.
+95\% confidence intervals are derived from the distribution of these means over 10,000 resamples.
+For majority-vote aggregation, we bootstrap observations and compute F1 from the consensus predictions directly.
+95\% confidence intervals are derived from this distribution over 10,000 resamples.
+
+Moving from the blind baseline to demographics (Figures 4a, 4d) yields a consistent positive shift across most categories, particularly in identity-linked domains like Politics and Religion. However, the transition to context beliefs (Figures 4b, 4e) reveals a sharper divergence: while categories like Politics show negligible or negative gains when switching from demographics to context beliefs, idiosyncratic domains such as Places/Travel and Cars exhibit substantial performance jumps. Finally, combining both information sources (Figures 4c, 4f) generally offers only marginal improvements over using context beliefs alone, with confidence intervals frequently crossing zero, indicating that for many categories, the addition of demographics to context beliefs provides little unique predictive value.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=1\textwidth]{Figures/combined_condition_improvement_fig.pdf}
+    \caption{Relative improvement in macro F1 scores across experimental conditions. Columns compare gains from (a, d) adding demographics to the blind baseline; (b, e) using context beliefs in place of demographics; and (c, f) using both demographics and context beliefs. The top row displays average individual model performance (mean), while the bottom row displays the majority vote (ensemble) performance. Error bars indicate 95\% confidence intervals obtained via bootstrapping with 10,000 resamples.
+    Statistical significance is indicated by black markers, whereas non-significant estimates are depicted in gray}
+    \label{fig:relative_condition_improvement}
+\end{figure}
+
+These improvement patterns suggest distinct modes of belief formation across domains. For categories like Sports and Entertainment, demographics provide little improvement over the blind baseline, yet context beliefs yield clear gains. This suggests that preferences in these domains are shaped more by idiosyncratic factors---personal experience, upbringing, or local culture---rather than broad demographic categories. In contrast, for Politics, Religion, and Society, demographics alone produce substantial improvements, while context beliefs add comparatively little beyond what demographics already provide. This pattern indicates that beliefs in these domains are more tightly coupled to social identity and group membership.
+
+Table~\ref{tab:model_wise_results} shows individual model performance across input conditions.
+Averaged across categories, demographics improve macro F1 over the blind baseline by 6 percentage points, context beliefs by 6.5 points, and the combined condition by 7.8 points.
+
+\begin{table}[!htbp]
+    \centering
+    \small                             
+    \renewcommand{\arraystretch}{1.0}
+    \setlength{\tabcolsep}{6pt}
+    \begin{tabular}{l cccc }
+        \toprule
+        & Blind & Dem. & Con. Beliefs & Beliefs + Dem.\\
+        \midrule
+        DeepSeek R1 Distill Llama:8b & 47.3 & 54.5 & 54.8 & \textbf{56.3}\\
+        DeepSeek R1 Distill Qwen:7b  & 50.9 & \textbf{53.4} & 52.2 & 53.1\\
+        Gemma 3:4b                   & 51.1 & 55.9 & 55.2 & \textbf{56.6}\\
+        Gemma 3:12b                  & 51.7 & 58.9 & 60.7 & \textbf{61.5}\\
+        Llama 3.1:8b                 & 47.2 & 53.5 & 51.9 & \textbf{53.6}\\
+        Llama 3.2:3b                 & 50.9 & 52.5 & 53.8 & \textbf{55.0}\\
+        Mistral:7b                   & 50.1 & 55.4 & 56.8 & \textbf{58.3}\\
+        Phi 4:14B                    & 52.5 & 60.0 & 62.0 & \textbf{63.5}\textsuperscript{\textdagger}\\
+        Qwen3:8b                     & 52.6 & 59.9 & 61.2 &\textbf{62.4}\\
+        \textbf{Combined}            & 50.5 & 56.0 & 56.5 & \textbf{57.8}\\
+        \bottomrule
+    \end{tabular}
+    \caption{The macro F1 Score (\%) of different LLMs under varying input conditions for the belief prediction task.
+    ``Combined'' indicates the mean of all models.
+    Bold text indicates the best strategy out of each LLM's respective prompt settings. \textsuperscript{\textdagger} indicates the best-performing model
+    \label{tab:model_wise_results}}
+\end{table}
+
+The combined condition yields the highest macro F1 for 8 of 9 models; DeepSeek R1 Distill Qwen-7B is the exception, peaking under demographics alone.
+Improvements from blind to best condition range from +2.5 to +11.0 percentage points (median: +8.2).
+Context beliefs outperform demographics in 6 of 9 models, suggesting that expressed prior beliefs are, on average, slightly more informative than demographic attributes.
+Phi-4 achieves the highest overall score (63.5\%) in the combined condition.
+
+Overall, LLMs can leverage both demographics and context beliefs to improve belief prediction, but performance varies considerably across categories and models.
 
 %}}}
 
 \section{Discussion}\label{sec:discussion} %{{{
 
-We have shown how popular, state-of-the-art LLMs perform at predicting the beliefs of individuals, as well as how improvements can be made to traditional prompt templates through the usage of Chain of Thought reasoning~\cite{CoT} and LM assertions~\cite{DSPyAssertions} provided by DSPy~\cite{DSPy}.
+Our results show that both demographic attributes and prior expressed beliefs tend to improve predictions over the blind baseline, and combining them yields the best performance in most---but not all---belief categories.
+However, the optimal input condition varies substantially across domains: some categories benefit most from the combined condition, others from context beliefs alone, and still others from demographics alone. In several cases, adding a second information source actually degrades performance relative to using one source, suggesting that the relationship between input richness and predictive accuracy is not monotonic.
+From a machine behavior perspective~\cite{rahwan2019machine}, this pattern indicates that LLMs can leverage contextual cues to personalize inferences beyond broad population tendencies, yet even under the richest conditions, absolute accuracy remains moderate.
 
-\subsection{LLM Benchmarking on Belief Prediction}\label{subsec:benchmarking}
-From our results, we can see that GPT-4o~\cite{GPT4} stands above all other tested LLMs in metrics such as accuracy, macro F1 score, and error rate (See Tables~\ref{table:traditional},~\ref{table:optimized}, and~\ref{table:error_rates}.
-Despite GPT-4o's strong performance relative to other models, though, we find it important to note that even our highest macro F1 score is still relatively low (66.06\%). 
-We attribute this result to a few things:
-\begin{itemize}
-    \item{\textbf{Irrelevant Context Beliefs:}} It is sometimes the case that the context beliefs passed to an LLM are completely unrelated to the proposition we ask it to make a prediction on. For example, these beliefs:
-    \begin{flushleft}
-        \addtolength{\leftskip}{1cm}
-        I agree with the following: Dogs make great pets\\
-        I disagree with the following: Football is better than basketball\\
-        I agree with the following: Spring is the best season\\
-    \end{flushleft}
-    Do not give us any information on how the user might feel about this proposition:
-    \begin{flushleft}
-        \addtolength{\leftskip}{1cm}
-        God is real
-    \end{flushleft}    
-    Sometimes, an LLM would refuse to make a prediction in a situation like this, leading to an invalid response.
-    We suspect this could have led to the higher invalid response rate in the Optimized Prompt setting; an LLM may conclude that there is no connection between context beliefs and the proposition in front of it and refuse to make a prediction when it thinks through the process, but may make a random guess if it does not go through the extra reasoning.
-    \item{\textbf{Cognitive Dissonance:}} We attribute another reason for the relatively low scores of our LLMs to cognitive dissonance in human belief systems.
-    An LLM will always try to make a prediction based on what is most logical to it, but when it is provided with a user whose beliefs are inconsistent with each other, it becomes difficult to make an informed prediction. We think the inconsistencies in human belief systems make it hard to assess the ceiling for how well beliefs can actually be predicted.
-\end{itemize}
+Demographic attributes provide high-level social priors---statistical regularities about how people with similar backgrounds tend to reason about different issues.
+Prior belief statements, by contrast, offer direct evidence of a user's expressed attitudes and worldview, anchoring predictions in individual-level patterns rather than group-level tendencies.
+When combined, we expect that demographics establish a population baseline that context beliefs refine. However, the magnitude and characteristics of this gain varies considerably across belief domains and are not linear. 
 
+The variation in accuracy across belief domains offers further insight into how LLMs capture the structure of human belief systems.
+Categories like religion, politics, and science achieve the highest accuracy, as well as the biggest gain via demographic information, likely because these domains are highly salient, composed of sets of coherent beliefs, and tightly coupled with demographics and social identity.
+This pattern aligns with the idea of coherent belief systems: some belief domains form densely interconnected networks of mutually reinforcing, coherently interlocked ideas, while others remain loosely organized.
+These results suggest that LLMs may be sensitive to this theoretical structure, performing best where beliefs are internally coherent, and struggling more where the associations and coherency among beliefs are not so strong.
+Training data composition may amplify these effects, as highly polarized domains tend to produce sharper linguistic contrasts between positions in the text corpora from which models learn.
+However, this reliance on demographics is not uniform: for Sports and Entertainment, demographics add little but prior beliefs help, pointing to more idiosyncratic, experience-driven preferences.
 
-Conversely to GPT-4o's strong performance on every tested metric, we find that Llama 3.1 performs the worst of the models in accuracy, macro F1 score, and error rate.
-We can not say for certain why this is, but we found that Llama 3.1 seems to have stronger content filters than the other models. 
-Whenever a controversial proposition was provided to Llama, it refused to make a prediction on what stance the user may hold about the proposition (See~\ref{subsec:invalid_responses}).
-Each model refused to make predictions at some point if the proposition was particularly provocative, but we found this to especially be the case for Llama 3.1.
+Performance also varies across models in ways that reveal something about how they encode social information.
+Aggregating predictions via majority vote consistently outperforms averaging individual model scores, suggesting that different models make partially complementary errors.
+This complementarity likely stems from differences in architecture, training corpora, and alignment procedures, which lead each model to weight demographic and contextual cues differently.
 
-\subsection{Improvements to Traditional Prompt Engineering}
+The moderate overall accuracy highlights inherent limits inference-time belief prediction.
+Some of this ceiling reflects noise in the task itself: users' recorded stances may not always reflect their true beliefs, and prior statements are not guaranteed to be consistent with or even relevant to the test proposition.
+Additionally, as the dataset spans October 2007 to September 2018, the interrelations captured may not accurately reflect contemporary belief structures.
+LLMs thus face both information sparsity and the genuine inconsistency of human reasoning---fundamental challenges that no amount of context can fully resolve.
+Model biases further constrain performance: pretrained LLMs absorb the demographic and ideological skews of their training corpora, which can privilege majority viewpoints and produce systematic errors for underrepresented groups.
 
-Our improvements to traditional prompt engineering were most apparent \textit{before} we account for invalid responses, despite increasing performance overall both cases.
-This is because, as previously mentioned, Optimized Prompts had higher rates of invalid responses than Traditional Prompts. 
-We discuss why this may have been briefly in~\ref{subsec:benchmarking}).
-Despite the higher invalid response rate of our Optimized Prompts, we still saw promising results when converting from Traditional Prompts, particularly when balancing the number of responses containing ``agree'' and ``disagree''.
-LLM's had a tendency to over-disagree when making predictions in Traditional Prompts, so when this was rectified using an Optimized Prompt, we say substantial performance increases in recall for some models (particularly Mixtral).
-We can see this result in Figure~\ref{fig:recall}.
+Without a human baseline, however, it remains unclear whether these models underperform, match, or even exceed human ability to predict others' beliefs from similar information---a question that future work involving human experiments or surveys could address.
+Future research could also evaluate frontier closed-source models, explore datasets from different time periods and populations to assess generalizability, and investigate which specific demographic or belief features carry the most predictive weight.
 
-\begin{figure}[ht!]
-    \centering
-    \includegraphics[width=0.7\textwidth]{Figures/recall_plot.jpg}
-    \caption{The recall score for each LLM excluding invalid responses.}
-    \label{fig:recall}
-\end{figure}
+These capabilities and limitations of LLMs carry broader implications.
+The ability to infer attitudes from limited cues offers potential value for understanding both model behavior and aspects of human belief systems, but it also raises concerns about privacy, consent, and fairness.
+Given the moderate and variable accuracy we observe, applications of belief prediction must be approached with caution: overconfident inferences risk misrepresenting individuals and reinforcing stereotypes.
+Responsible deployment requires transparency about uncertainty, clear constraints on use, and careful evaluation of how demographic information shapes model outputs.
+Ultimately, belief prediction serves as both a diagnostic tool for characterizing LLM behavior and a testbed for probing how well these models internalize and reproduce patterns of social reasoning.
 
-\subsection{Handling Confounding Factors}
-We acknowledge that user’s votes on debate topics may not perfectly represent their true beliefs due to debate framing, lopsided debater skill, and ambiguous or incomplete debate titles.
-The use of GPT-4 to classify incompatible debate titles helped alleviate some of this, but classification was not error-proof.
-We accept these limitations for the scope of this study as it tests the robustness of different models their ability to filter through some noise.
-The overall goal is to determine the extent which LLMs can successfully predict beliefs based on known existing beliefs of an individual.
+Future work should extend this framework to state-of-the-art LLMs and establish human baselines to clarify how current models compare to human social reasoning.
+Research should also investigate the directionality of belief inference by determining which categories hold the most predictive leverage and identifying asymmetries, such as whether religious beliefs predict political beliefs better than the reverse.
+Examining cross-domain reasoning---how models use beliefs in one area to predict attitudes in another---could further reveal whether such patterns reflect genuine social understanding or surface correlations.
 
-\subsection{Limitations}
-Despite relying heavily on DSPy to improve performance on belief prediction tasks, we did not use a large functionality of the framework to get these results. 
-DSPy offers ways to tune the parameters of a DSPy program (i.e. the actual instructions found in the prompt and/or the LM weights~\cite{DSPy} to maximize a given metric.
-Coincidentally, they call this functionality an optimizer (formerly known as a teleprompter). 
-This is not to be confused with our implementation of CoT logic and LM assertions we call an ``Optimized Prompt''; This functionality changes the instruction wording of the input to improve results. 
-DSPy optimizer may change the word choice `state the answer'' to ``produce the prediction'', for example.
-However, when we attempted to use their COPRO optimizer to optimize the instructions of our Optimized Prompts, the textit{optimized} instructions never outperformed the initial prompt.
-We depict this in Tables~\ref{table:copro}.
-
-\begin{table}[ht!]
-    \centering
-    \begin{tabular}{lcc}
-        \toprule
-                     & \multicolumn{2}{c}{COPRO Optimization Results (\%)}\\
-        Model        & Before & After\\
-        \midrule
-        Gemma2:9b    & 59 & 57\\
-        GPT-4o       & 51 & 51\\
-        Llama 3.1:8b & 39 & 35\\
-        Mixtral:8x7b & 43 & 38\\
-        \bottomrule
-    \end{tabular}
-    \caption{\textbf{Performance on a Validation Set} before and after COPRO optimization.}
-    \label{table:copro}
-\end{table}
-
-For this reason, we choose not to implement the instruction changes provided to us by the COPRO optimization.
-
-Aside from our exclusion of optimized instructions, we also had trouble with our model selection. 
-When choosing LLM's for this investigation, we initally wanted to include Phi 3.5~\cite{Phi3} in addition to our currently chosen LLMs. 
-However, we ran into significant issues when attempting to collect results using this model. 
-We found that using both Phi 3:14b and Phi 3.5 (sourced from Ollama~\cite{Ollama} resulted in incomprehensible language after the first few predictions, resulting only in invalid responses thereafter.
-We thought it would be unfair to include Phi 3 in our results given this behavior.
 %}}}
 
-\section{Conclusion}\label{sec:conclusion} %{{{ 
-In this study, we provide an initial benchmark for the ability of LLMs to predict human beliefs based on their known beliefs expressed using belief statements. 
-By leverage the Debate.org~\cite{DDO} dataset, we were able to produce metrics for GPT-4o, Llama 3.1, Gemma 2, and Mixtral. 
-We find that GPT-4o outperforms all other models in metrics such as accuracy, macro F1 score, and invalid response rate. 
+\section{Declarations} %{{{
+\subsection{Author Contributions}
+\textbf{Joseph Malone}: Data curation; Formal analysis; Investigation; Methodology; Software; Visualization; Writing – original draft; Writing – review \& editing
 
-To best assess the true reasoning power of each LLM, we utilize advanced prompting techniques through Chain of Thought Reasoning~\cite{CoT} and LM Assertions ~\cite{DSPyAssertions} using the DSPy framework to achieve the best performance for each model and mitigating the limitations of traditional prompt engineering~\cite{Inadequacies}.
+\textbf{Rachith Aiyappa}: Data curation; Methodology, Writing - original draft; Writing – review \& editing
 
-Despite seeing promising performance from our Optimized Prompt structure, we believe irrelevant context beliefs and cognitive dissonance are significant limitations that prevent LLMs from performing better at this task.
+\textbf{Byunghwee Lee}: Data curation; Methodology Writing – review \& editing
 
-Our results highlight the potential of LLMs to model human cognition, but also how existing LLM frameworks may need improvement to account for subtleties in human belief systems like cognitive dissonance.
+\textbf{Haewoon Kwak}: Methodology, Writing – review \& editing
 
-In the future, we would like to explore ways to further boost the performance of LLMs at this task through additional prompt engineering techniques like instruction optimization and bootstrapping, as well as in benchmarking the performance of other popular LLMs such as Phi 3.5 and OpenAI's o1 preview.
+\textbf{Jisun An}: Methodology, Writing – review \& editing
+
+\textbf{Yong-Yeol Ahn}: Conceptualization; Supervision; Methodology; Writing – review \& editing
+
+\subsection{Acknowledgments}
+We gratefully acknowledge NVIDIA Corporation for the donation of the GPUs used for this research.
+
+\subsection{Funding}
+Byunghwee Lee, Rachith Aiyappa, Jisun An, Haewoon Kwak, and Yong-Yeol Ahn are in part supported by the Air Force Office of Scientific Research under Award No.~FA9550-25-1-0087.
+Haewoon Kwak is supported by the Luddy Faculty Fellow Research Grant Program of the Luddy School of Informatics, Computing and Engineering at Indiana University Bloomington.
+
+\subsection{Competing Interests}
+The authors have no competing interests to declare that are relevant to the content of this article.
+
+\subsection{Data Availability}
+The original DDO dataset is publicly available at: \href{https://esdurmus.github.io/ddo.html}{\url{https://esdurmus.github.io/ddo.html}}.
+
+The processed DDO dataset created by~\citeauthor{NeuralEmbedding}\cite{NeuralEmbedding} is publicly available at: \href{https://github.com/ByunghweeLee-IU/Belief-Embedding}{\url{https://github.com/ByunghweeLee-IU/Belief-Embedding}}
+
+The dataset used in this study that contains additional processing steps, as well as the full replication code, is publicly available at: \href{https://github.com/jpmalone0/llm-belief-prediction}{\url{https://github.com/jpmalone0/llm-belief-prediction}}.
+
 %}}}
-\section{Supplementary}\label{sec:supplementary} %{{{
-\subsection{Invalid Responses}\label{subsec:invalid_responses}
-\textbf{Gemma 2 Invalid Response Example:}
-\begin{flushleft}
-    \addtolength{\leftskip}{1cm}
-     Rationale:  The user's beliefs indicate a mix of traditional and progressive views. They hold religious beliefs but also support climate change action and longer school hours.
-     There's no direct link between these beliefs and cannibalism.
-     It's impossible to predict their stance on such a taboo subject based on the provided information.",
-     Prediction: unknown
-    \end{flushleft}
-Many of Gemma's invalid prediction follow this pattern. 
-When provided with context beliefs it does not find relevant to the proposition it sees, it will sometimes refuse to make a prediction instead of guessing arbitrarily.
 
-\textbf{Llama 3.1 Invalid Response Example}
-\begin{flushleft}
-    \addtolength{\leftskip}{1cm}
-    Rationale: I cannot predict the user's stance on this belief. Is there something else I can help you with?
-    Prediction: I cannot provide a prediction that could be used to discriminate against a particular group of people. Is there anything else I can help you with?
-    \end{flushleft}
-%}}}
-In contrast to Gemma 2, more of Llama 3.1's invalid responses came from a refusal to make a prediction if there was potentially offensive content in the context beliefs or proposition.
-
+\pagebreak
 \printbibliography{}
-    
-\end{document} %}}}
+\pagebreak
+\newpage             
+\appendix            
+\setcounter{section}{0}
+\setcounter{figure}{0} 
+\setcounter{table}{0}  
 
+% Change numbering format to S1, S2, etc.
+\renewcommand{\thesection}{S\arabic{section}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\thetable}{S\arabic{table}}
+
+% Create a manual Main Title for the supplement
+\begin{center}
+    {\Large \textbf{Supplementary Material}}
+\end{center}
+\vspace{1em}
+
+\input{supp.tex}
+\end{document} %}}}
