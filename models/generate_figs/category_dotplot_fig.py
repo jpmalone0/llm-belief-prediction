@@ -2,8 +2,9 @@
 """Figures 2 and 3: macro F1 by category and condition, by domain type.
 
 Replaces the stacked bar figures. For each category, a horizontal lollipop
-shows the macro F1 of every prompt condition, and a tick marks the
-majority-stance baseline. Categories are split by a fixed classification
+shows the macro F1 of every prompt condition. The majority-stance baseline is
+not drawn; its comparison is in Table S5 (models/generate_tables/baseline_table.py).
+Categories are split by a fixed classification
 (IDENTITY_LINKED / OTHER) defined before plotting, not by the results:
 Figure 2 shows identity-linked domains and Figure 3 the other domains. Each
 figure has two panels side by side, (a) the mean of the individual models and
@@ -64,7 +65,6 @@ FIGURES = (  # (domain group, output file stem, figure title)
 )
 AGG_TITLES = {"mean": "Mean of Models", "ensemble": "Majority-Vote Ensemble"}
 PANEL_LABEL_FONT = {"family": "Times New Roman", "weight": "bold", "size": 10}  # as figquilt
-BASELINE_STYLE = {"color": "black", "linewidth": 0.6, "label": "Majority-stance baseline"}
 
 
 # ---------------------------------------------------------------------------
@@ -158,11 +158,6 @@ def draw_panel(ax, df: pd.DataFrame, title: str, show_labels: bool) -> None:
             ax.plot([CHANCE, x], [y0 + dy] * 2, color=stem, linewidth=0.8, zorder=1)
             ax.plot(x, y0 + dy, marker=s["marker"], markersize=3.2, color=s["color"],
                     markeredgecolor="black", markeredgewidth=0.4, linestyle="none", zorder=2)
-        # Majority-stance baseline: a tick spanning the category's row, drawn
-        # under the stems and markers (above the row shading).
-        b = row["f1_baseline"]
-        ax.plot([b, b], [y0 - 0.42, y0 + 0.42], color=BASELINE_STYLE["color"],
-                linewidth=BASELINE_STYLE["linewidth"], solid_capstyle="butt", zorder=0.5)
     if df["category"].isin(SUMMARY_ROWS).any():
         ax.axhline(-0.5, color="black", linewidth=0.5)
 
@@ -224,10 +219,6 @@ def plot_figure(results: dict, group: str, title: str, out_path: Path) -> None:
     handles = [Line2D([], [], marker=STYLE[c]["marker"], color=STYLE[c]["color"],
                       markeredgecolor="black", markeredgewidth=0.4, markersize=4.5,
                       linewidth=0.8, label=STYLE[c]["label"]) for c in CONDITIONS]
-    handles.append(Line2D([], [], marker="|", markersize=8, linestyle="none",
-                          color=BASELINE_STYLE["color"],
-                          markeredgewidth=BASELINE_STYLE["linewidth"],
-                          label=BASELINE_STYLE["label"]))
     # Title and legend are centered over the two plots, not the whole figure.
     plots_center = (left + (width - right)) / 2 / width
     legend_y = 1 - 0.38 / height
