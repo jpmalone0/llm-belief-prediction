@@ -210,7 +210,7 @@ def plot_figure(results: dict, group: str, title: str, out_path: Path) -> None:
         x0 = left + k * (ax_w + gap)
         ax = fig.add_axes([x0 / width, bottom / height, ax_w / width, row * n_rows / height])
         draw_panel(ax, frames[agg], AGG_TITLES[agg], show_labels=(k == 0))
-        label_x = 0.02 if k == 0 else (x0 - 0.12) / width
+        label_x = (x0 - 0.12) / width   # just left of each plot's left border
         fig.text(label_x, (bottom + row * n_rows + 0.22) / height, "ab"[k],
                  fontdict=PANEL_LABEL_FONT, va="bottom")
 
