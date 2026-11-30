@@ -22,7 +22,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from matplotlib.ticker import FixedLocator, NullFormatter
+from matplotlib.ticker import FixedLocator, NullLocator
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(REPO_ROOT))
@@ -35,7 +35,7 @@ SUBSETS = [  # (belief_type, legend label, line style)
     ("context", "Context beliefs", {"color": "black", "linestyle": "-"}),
     ("test", "Test beliefs", {"color": "0.45", "linestyle": "--"}),
 ]
-X_TICKS = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000]
+X_TICKS = [2 ** k for k in range(11)]   # 1, 2, 4, ..., 1024; matches the doubling bins of Figure S1
 FIGSIZE = (3.4, 2.3)   # printed size, inches
 
 
@@ -61,7 +61,7 @@ def plot(df: pd.DataFrame, out_path: Path) -> None:
     ax.set_xlim(0.9, max_count * 1.1)
     ax.xaxis.set_major_locator(FixedLocator([t for t in X_TICKS if t <= max_count * 1.1]))
     ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:g}"))
-    ax.xaxis.set_minor_formatter(NullFormatter())
+    ax.xaxis.set_minor_locator(NullLocator())   # no base-10 minor ticks between powers of 2
     ax.set_ylim(0, 1.02)
     ax.set_xlabel("Number of beliefs per user (log scale)")
     ax.set_ylabel("Cumulative fraction of users")
