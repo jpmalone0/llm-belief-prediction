@@ -1,18 +1,21 @@
 # Figure 4: macro F1 gain between successive conditions (panels from
-# ablation_significance_fig.py). Same geometry as the submitted figure:
-# a 96 x 64 mm page, two rows of three 32 mm panels, labels a-f.
+# ablation_significance_fig.py). Same arrangement as the submitted figure
+# (two rows of three panels, labels a-f), built at its printed size: the full
+# 165 mm text width, so LaTeX includes it without scaling.
 # Build (from the repository root):
 #   uv run --project ~/Developer/figquilt figquilt \
 #     models/generate_figs/layouts/fig4_condition_gains.yaml results/figures/fig4_condition_gains.pdf
 page:
-  width: 96
-  height: 64
+  width: 165
+  height: 110
   units: mm
   label:
     font_family: Times
-    font_size_pt: 6
+    font_size_pt: 10
     bold: true
     uppercase: false
+    offset_x: 3.4
+    offset_y: 3.4
 layout:
   type: col
   children:
