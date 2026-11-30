@@ -180,7 +180,7 @@ Table~\ref{tab:example_beliefs} shows example belief statements.
 Not all debate titles were suitable for conversion into coherent belief statements.
 Many titles were incomplete, used comparative phrasing (e.g., ``Batman or Superman''), or were otherwise difficult to interpret as clear beliefs.
 Following \citeauthor{NeuralEmbedding}~\cite{NeuralEmbedding}, we used GPT-4 to filter out titles that could not reasonably be interpreted as human beliefs.
-After these steps and additional pre-processing discussed in \S\ref{subsec:preprocessing}, we obtain 119,119 belief statements from 5,712 unique users.
+After these steps and additional pre-processing discussed in \S\ref{subsec:preprocessing}, we obtain 119,118 unique belief statements from 5,775 unique users.
 
 \begin{table}[!htbp]
     \centering
@@ -214,7 +214,6 @@ For each test belief, the model predicts the user's stance based on varying inpu
 
 To prevent data leakage, we remove any context belief whose cosine similarity with a test belief exceeded 0.8, computed using Sentence-BERT embeddings~\cite{Reimers2019Sentence}.
 This threshold was informed by the default parameter of 0.75 in the Sentence-Transformers~\cite{Reimers2019Sentence}, but adjusted to 0.8 to minimize the exclusion of non-duplicate hard negatives.
-Finally, we excluded users left with two or fewer context beliefs after this filtering.
 
 Table~\ref{tab:total_beliefs} shows the number of beliefs in each subset and the average number per user after pre-processing.
 Figure~\ref{fig:belief_distribution_combined} shows the cumulative distributions of beliefs per user.
@@ -231,9 +230,9 @@ Both distributions exhibit heavy-tailed behavior, with a small number of users c
         \textbf{Subset} & \textbf{\# Users} & \textbf{\# Beliefs} & \textbf{Avg. Beliefs/User} & \textbf{Std.}\\
         \midrule
         Unfiltered & 40,280 & 192,307 & 4.77  & 21.90\\
-        Filtered   & 5,712  & 119,119 & 20.85 & 49.19\\
-        Training   & 5,712  & 92,267  & 16.15 & 38.42\\
-        Test       & 5,712  & 26,852  & 4.70  & 10.81\\
+        Filtered   & 5,775  & 119,198 & 20.64 & 48.96\\
+        Training   & 5,775  & 92,346  & 15.99 & 38.29\\
+        Test       & 5,775  & 26,852  & 4.65  & 10.76\\
         \bottomrule
     \end{tabular}
     \caption{The number of users and belief statements contained in each subset, as well as the average number of beliefs per user and standard deviation}

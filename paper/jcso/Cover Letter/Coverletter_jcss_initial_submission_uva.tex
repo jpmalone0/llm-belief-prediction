@@ -1,0 +1,99 @@
+\documentclass[11pt]{article}
+\usepackage[top=0.5in, bottom=0.5in, left=0.85in, right=0.85in, includefoot, footskip=20pt]{geometry}
+\usepackage{afterpage}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{transparent}
+\usepackage{url}
+\usepackage[T1]{fontenc}
+\usepackage{helvet}
+\usepackage{array}
+\usepackage{enumitem}
+
+\definecolor{uvaorange}{RGB}{232,119,34}
+\definecolor{uvagray}{RGB}{128,128,128}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{1ex}
+
+\renewcommand{\familydefault}{\sfdefault}
+
+\begin{document}
+
+% UVA SDS logo at top-left, faded
+\begin{minipage}[t]{\textwidth}
+  \hspace*{-0.40in}
+  \transparent{0.5}\includegraphics[height=0.8in]{uva-sds-logo.pdf}
+\end{minipage}
+
+% contact information and date
+\begingroup
+\hfill
+\color{uvagray}
+\begin{tabular}{@{}r@{\hspace{0.5in}}r@{}}
+  \footnotesize 1919 Ivy Rd. & \footnotesize \textbf{P} 434.982.2600\\
+  \footnotesize PO Box 400249 & \texttt{yyahn@virginia.edu} \\
+  \footnotesize Charlottesville, VA 22904 & \footnotesize \textcolor{uvaorange}{datascience.virginia.edu}
+\end{tabular}
+\endgroup
+
+\vspace{0.2in}
+
+\today{}
+
+\vspace{0.1in}
+
+Dear Editors,
+
+We are delighted to submit our manuscript, ``What Helps Language Models Predict Human Beliefs: Demographics or Prior Stances?'' for consideration in the \textit{Journal of Computational Social Science}. This work makes three contributions: (1) we introduce a benchmark for evaluating belief prediction using a large and diverse corpus of human belief statements; (2) we evaluate how well open-source LLMs capture the correlational structure of human belief systems; and (3) we compare the relative value of demographic attributes versus expressed prior beliefs for predicting human stances across diverse domains.
+
+Beliefs form interconnected systems: changes in one belief often correspond with shifts in others (Usó-Doménech \& Nescolarde-Selva, \textit{Foundations of Science}, 2016). These cross-domain associations---linking political, cultural, and lifestyle preferences---are well documented (DellaPosta et al., \textit{American Journal of Sociology}, 2015) and can spread through social interaction (Goldberg \& Stein, \textit{American Sociological Review}, 2018), contributing to alignment and polarization. Understanding these patterns is central to computational models of reasoning and social behavior (Rahwan et al., \textit{Nature}, 2019).
+
+While LLMs have been evaluated on stance detection and opinion prediction, existing studies focus on narrow sociopolitical domains and do not compare what types of information---demographics versus prior beliefs---help LLMs predict stances. We address this using a large corpus of belief statements spanning diverse domains. We find that both demographics and context beliefs improve predictions, with their combination generally performing best. Crucially, the relative value of each varies across domains: demographics drive predictions for identity-linked beliefs like politics and religion, while context beliefs matter more for idiosyncratic domains like sports and entertainment.
+
+These contributions---empirical insights into how LLMs leverage social information and a domain-general benchmark for belief inference---align with the journal's emphasis on computational modeling and reproducible methods, and should interest researchers studying social inference, opinion dynamics, and machine behavior.
+
+We would like to suggest the following experts as potential referees for our manuscript:
+
+\begin{enumerate}[itemsep=0pt, topsep=2pt]
+    \item Yongren Shi (\texttt{yongren@arizona.edu}), Assistant Professor, University of Arizona
+    \item Luca Luceri (\texttt{lluceri@isi.edu}), Research Assistant Professor, USC ISI
+    \item Massimo Stella (\texttt{massimo.stella-1@unitn.it}), Professor, University of Trento
+\end{enumerate}
+
+% \begin{enumerate}
+%     \item Michael Macy
+%     \begin{itemize}
+%         \item Professor of Sociology, Cornell University
+%         \item Expert in cultural alignment and opinion dynamics
+%         \item Email: mwm14@cornell.edu
+%     \end{itemize}
+%
+%     \item Christopher A. Bail
+%     \begin{itemize}
+%         \item Professor of Sociology and Public Policy, Duke University
+%         \item Expert in computational social science and social inference
+%         \item Email: christopher.bail@duke.edu
+%     \end{itemize}
+%
+%     \item Lisa P. Argyle
+%     \begin{itemize}
+%         \item Associate professor of Political Science, Purdue University
+%         \item Expert in artificial intelligence for social science research
+%         \item Email: largyle@purdue.edu
+%     \end{itemize}
+% \end{enumerate}
+
+We look forward to hearing from you.
+
+\medskip
+
+\begin{tabular}{ @{} l }
+Sincerely yours,\\[0.5ex]
+Yong-Yeol ``YY'' Ahn\\
+Quantitative Foundation Distinguished Professor \\
+School of Data Science\\
+University of Virginia\\
+\end{tabular}
+
+\end{document}
