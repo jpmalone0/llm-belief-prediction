@@ -56,6 +56,8 @@
 \usepackage[colorinlistoftodos,textsize=small]{todonotes}
 \newcommand{\yy}[1]{\todo[color=red!40]{YY: #1}}
 \newcommand{\jm}[1]{\todo[color=blue!40]{JM: #1}}
+% Revision notes: full-width highlighted boxes in the PDF. Remove before submission.
+\newcommand{\revtodo}[1]{\todo[inline,color=orange!30]{\textbf{Revision:} #1}}
 
 
 \usepackage[labelfont=bf,labelsep=space]{caption}
@@ -356,7 +358,7 @@ False
 
 We aggregate LLM performance using two methods: the mean of individual model scores, which captures typical model behavior, and a majority vote across all LLMs on each prediction, which provides a consensus-based measure.
 Figures~\ref{fig:category_identity_linked} and~\ref{fig:category_other} show performance by belief category and input condition for identity-linked and other domains, for the mean across the \numLLMs{} LLMs (panel a; precise values in Table~\ref{tab:mean_category_f1_results}, \S\ref{sec:additional_results}) and for the majority vote (panel b; Table~\ref{tab:ensemble_category_f1_results}).
-% TODO(revision): the sentence below and the three-group list after the figures describe the old stacked-bar figures; rewrite for the domain split and baseline.
+\revtodo{The next sentence and the three-group list after the figures describe the old stacked-bar figures. Rewrite for the domain split (Figure~\ref{fig:category_identity_linked}: identity-linked; Figure~\ref{fig:category_other}: other domains). Also cite Table~\ref{tab:baseline_comparison} here: pooled over identity-linked domains, the best condition with prior stances beats the majority-stance baseline by +4.6 points for the mean [+2.9, +6.3] and +9.1 for the ensemble [+7.4, +10.9]; for the other domains, $-$1.1 [$-$2.6, +0.3] and +1.2 [$-$0.5, +3.0].}
 We organize categories into three groups based on which input condition achieved the highest macro F1 score.
 
 \begin{figure}[!htbp]
@@ -377,7 +379,7 @@ We organize categories into three groups based on which input condition achieved
     \label{fig:category_other}
 \end{figure}
 
-% TODO(revision): this three-group list describes the old stacked-bar figures.
+\revtodo{This three-group list describes the old stacked-bar figures (groups by best condition). Replace with a description of the identity-linked vs.\ other split.}
 Figures~\ref{fig:category_identity_linked} and~\ref{fig:category_other} reveal three groups based on top-performing input conditions:
 \begin{itemize}
     \item \textbf{Group 1 (Demographics + Beliefs):} These categories perform best when provided both demographic attributes and context beliefs.
@@ -396,12 +398,13 @@ In some cases, demographics even underperforms relative to the blind baseline (e
 At the category level, religious beliefs are predicted most accurately across both aggregation approaches.
 
 To quantify gains across experiment conditions, Figure~\ref{fig:relative_condition_improvement} presents the relative improvement in macro F1 scores between conditions.
-% TODO(revision): the bootstrap now resamples users, not observations, and points are observed differences; five comparisons lost significance (see results/figures/*_ablation_results.csv).
+\revtodo{Method changed: the bootstrap now resamples users (all of a user's beliefs together), not individual observations, with a fixed seed; points are observed differences, not bootstrap means. Rewrite the next four sentences.}
 For mean aggregation, we bootstrap observations and compute F1 scores for \emph{each} model on the resampled data, then average across models.
 95\% confidence intervals are derived from the distribution of these means over 10,000 resamples.
 For majority-vote aggregation, we bootstrap observations and compute F1 from the consensus predictions directly.
 95\% confidence intervals are derived from this distribution over 10,000 resamples.
 
+\revtodo{Check against the new Figure~\ref{fig:relative_condition_improvement}. Five comparisons are no longer significant: Science context over demographics and combined over context (mean); Arts combined over context (mean); Religion context over demographics (ensemble); People demographics over blind (ensemble). Cars' context-over-demographics gain is not significant (mean +8.8 [$-$0.6, +17.9]; ensemble +5.7 [$-$13.2, +24.3]), so ``substantial performance jumps'' should name Places/Travel only (mean +12.6 [+3.2, +21.8]).}
 Moving from the blind baseline to demographics (Figures 4a, 4d) yields a consistent positive shift across most categories, particularly in identity-linked domains like Politics and Religion. However, the transition to context beliefs (Figures 4b, 4e) reveals a sharper divergence: while categories like Politics show negligible or negative gains when switching from demographics to context beliefs, idiosyncratic domains such as Places/Travel and Cars exhibit substantial performance jumps. Finally, combining both information sources (Figures 4c, 4f) generally offers only marginal improvements over using context beliefs alone, with confidence intervals frequently crossing zero, indicating that for many categories, the addition of demographics to context beliefs provides little unique predictive value.
 
 \begin{figure}[!htbp]
@@ -413,6 +416,7 @@ Moving from the blind baseline to demographics (Figures 4a, 4d) yields a consist
     \label{fig:relative_condition_improvement}
 \end{figure}
 
+\revtodo{Soften this paragraph. Context beliefs do beat demographics in Sports (mean +3.9 [+1.4, +6.5]) and Entertainment (mean +3.0 [+1.2, +4.7]), but in both categories the majority-stance baseline does as well as the LLMs (Table~\ref{tab:baseline_comparison}; Entertainment mean $-$3.7 [$-$7.1, $-$0.2]), so the gain need not come from what users believe, and ``idiosyncratic factors'' is not supported. The identity-linked contrast (Politics, Religion, Society) stands and is where the LLMs clearly beat the baseline.}
 These improvement patterns suggest distinct modes of belief formation across domains. For categories like Sports and Entertainment, demographics provide little improvement over the blind baseline, yet context beliefs yield clear gains. This suggests that preferences in these domains are shaped more by idiosyncratic factors---personal experience, upbringing, or local culture---rather than broad demographic categories. In contrast, for Politics, Religion, and Society, demographics alone produce substantial improvements, while context beliefs add comparatively little beyond what demographics already provide. This pattern indicates that beliefs in these domains are more tightly coupled to social identity and group membership.
 
 Table~\ref{tab:model_wise_results} shows individual model performance across input conditions.
