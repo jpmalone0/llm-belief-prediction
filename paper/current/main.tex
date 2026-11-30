@@ -354,14 +354,34 @@ False
 \end{verbatim}
 \end{quote}
 
+\subsection{Evaluation}\label{subsec:evaluation}
+
+\changed{We score predictions with macro F1, the unweighted mean of the F1 scores for agreement and disagreement, so that both stances count equally.
+We aggregate the \numLLMs{} LLMs in two ways: the mean of the individual models' scores, which reflects typical model behavior, and a majority vote across models on each prediction, which gives a consensus measure.}
+
+\changed{We group the 23 belief categories into two domains.
+Identity-linked domains are the categories whose debates mainly or often concern contested political, religious or moral questions: Politics, Religion, Society, Philosophy, Economics, Science, Health, Education and News.
+The remaining 14 categories form the other domains.}
+
+\changed{To compare two conditions, we report the observed difference in macro F1 with a 95\% confidence interval from a paired bootstrap over users.
+On each of 10,000 resamples (with a fixed random seed), we draw users with replacement, keep all of a user's test beliefs together, and score both conditions on the same resampled users.
+For mean aggregation, we compute F1 for \emph{each} model on the resample and then average across models; for majority-vote aggregation, we compute F1 from the consensus predictions.
+The interval runs from the 2.5th to the 97.5th percentile of the resampled differences.
+We call a difference statistically significant when its interval excludes zero; we do not adjust for multiple comparisons.}
+
+\changed{We also compare the LLMs with a majority-stance baseline, which predicts that a user takes on each test belief the stance they took on most of their context beliefs (ties go to the overall majority class).
+The baseline uses only how often a user agrees, not what the propositions say, so a gain over it indicates that the models use the content of a user's prior stances.}
+
 %}}}
 
 \section{Results}\label{sec:results} %{{{
 
-We aggregate LLM performance using two methods: the mean of individual model scores, which captures typical model behavior, and a majority vote across all LLMs on each prediction, which provides a consensus-based measure.
 Figures~\ref{fig:category_identity_linked} and~\ref{fig:category_other} show performance by belief category and input condition for identity-linked and other domains.
 These are organized for the mean across the \numLLMs{} LLMs (panel a; precise values in Table~\ref{tab:mean_category_f1_results}, \S\ref{sec:additional_results}) and for the majority vote (panel b; Table~\ref{tab:ensemble_category_f1_results}).
-\changed{Under both aggregation methods, giving the models either demographics or context beliefs improves macro F1 over the blind condition, and giving them both performs best overall (Table~\ref{tab:model_wise_results}).
+\changed{Figure~\ref{fig:relative_condition_improvement} shows the difference in macro F1 between pairs of conditions for each category, with 95\% confidence intervals (\S\ref{subsec:evaluation}).}
+\changed{Under both aggregation methods, giving the models either demographics or context beliefs improves macro F1 over the blind condition (Table~\ref{tab:model_wise_results}).
+The ranking of conditions is the same under both methods: the combined condition generally performs best, followed by context beliefs, then demographics, with the blind condition near chance.
+Majority-vote aggregation yields higher macro F1 than mean aggregation in most categories.
 Where these gains arise, however, differs between identity-linked and other domains.}
 
 
@@ -379,50 +399,39 @@ Where these gains arise, however, differs between identity-linked and other doma
 \begin{figure}[!htbp]
     \centering
     \includegraphics{Figures/fig3_category_other.pdf}
-    \caption{Macro F1 by category and input condition for the counterpart of~\ref{fig:category_identity_linked}, the non-identity-linked domains.
+    \caption{Macro F1 by category and input condition for the counterpart of \changed{Figure}~\ref{fig:category_identity_linked}, the non-identity-linked domains.
     (a) contains the mean of the \numLLMs{} LLMs and (b) their majority vote.}
     \label{fig:category_other}
 \end{figure}
 
-\changed{In identity-linked domains (Figure~\ref{fig:category_identity_linked}), demographics alone produce large gains over the blind condition, and adding context beliefs to demographics adds comparatively little.
-Averaged across these categories, the combined condition exceeds demographics alone by 1.1 points for the mean of models and 1.9 points for the majority vote; for Politics, Religion and Society the mean gains are 1.0, 2.6 and 1.5 points.
-In the other domains (Figure~\ref{fig:category_other}), demographics help little and in several categories (e.g., Entertainment, Music and Places/Travel) score below the blind condition.
-Most of the gain in these domains comes from context beliefs.
-Averaged across these categories, the combined condition exceeds demographics alone by 4.0 points for the mean and 5.1 points for the majority vote, with the largest mean gains in Places/Travel (11.5) and Cars (8.9) and a smaller one in Sports (3.4).}
+\changed{In identity-linked domains (Figure~\ref{fig:category_identity_linked}), demographics alone produce large gains over the blind condition, statistically significant in 8 of the 9 categories under both aggregation methods (Figure~\ref{fig:relative_condition_improvement}a, d).
+Replacing demographics with context beliefs gives no significant gain in any of these categories for the mean of models, and in only one (Science) for the majority vote (Figure~\ref{fig:relative_condition_improvement}b, e).
+Adding context beliefs to demographics adds more still, but comparatively little.
+Averaged across these categories, the combined condition exceeds demographics alone by 1.1 points for the mean of models and 1.9 points for the majority vote.
+Religion is predicted most accurately of all categories under both aggregation methods.}
 
-In general, majority-vote aggregation yields higher macro F1 scores than mean aggregation across categories.
-The ranking of input conditions is broadly consistent across both aggregation methods: the combined condition generally performs best, followed by context beliefs, then demographics, with the blind condition performing near chance.
+\changed{In the other domains (Figure~\ref{fig:category_other}), however, demographics help little: their gain over the blind condition is significant only for People, and only for the mean of models (Figure~\ref{fig:relative_condition_improvement}a, d).
+In several categories (e.g., Entertainment, Funny, Music and Places/Travel), demographics even score below the blind condition.
+Most of the gain in these domains comes from context beliefs, which significantly outperform demographics in 9 of the 14 categories for the mean of models and 4 for the majority vote (Figure~\ref{fig:relative_condition_improvement}b, e).
+Averaged across these categories, the combined condition exceeds demographics alone by 4.0 points for the mean and 5.1 points for the majority vote.}
 
-In several categories, however, adding a second information type reduces accuracy compared to using one type alone.
-In some cases, demographics even underperforms relative to the blind baseline (e.g., Funny or Music).
-At the category level, religious beliefs are predicted most accurately across both aggregation approaches.
-
-To quantify gains across experiment conditions, Figure~\ref{fig:relative_condition_improvement} presents the relative improvement in macro F1 scores between conditions.
-\changed{Each point is the observed difference in macro F1 between two conditions.
-To estimate its uncertainty, we resample users with replacement, keeping all of a user's test beliefs together, and recompute the difference on each of 10,000 resamples with a fixed random seed.
-Both conditions are scored on the same resampled users, so the comparison is paired.
-For mean aggregation, we compute F1 for \emph{each} model on the resampled data and then average across models; for majority-vote aggregation, we compute F1 from the consensus predictions directly.
-The 95\% confidence interval runs from the 2.5th to the 97.5th percentile of the resampled differences.}
-
-Moving from the blind baseline to demographics (Figures 4a, 4d) yields a consistent positive shift across most categories, particularly in identity-linked domains like Politics and Religion. However, the transition to context beliefs (Figures 4b, 4e) reveals a sharper divergence: while categories like Politics show negligible or negative gains when switching from demographics to context beliefs, \changed{other domains such as Places/Travel, Sports and Entertainment show significant gains for the mean of models (12.6, 3.9 and 3.0 points)}. Finally, combining both information sources (Figures 4c, 4f) generally offers only marginal improvements over using context beliefs alone, with confidence intervals frequently crossing zero, indicating that for many categories, the addition of demographics to context beliefs provides little unique predictive value.
+\changed{Adding demographics to context beliefs (Figure~\ref{fig:relative_condition_improvement}c, f) yields small but statistically significant gains in 6 of the 9 identity-linked categories for the mean of models and 3 for the majority vote (Politics, Religion and Society under both).
+In the other domains, no category shows a significant gain, and in several (e.g., Technology, Arts and TV) the combined condition scores below context beliefs alone.
+Demographics therefore carry information beyond a user's prior stances primarily in identity-linked domains.}
 
 \begin{figure}[!htbp]
     \centering
     \includegraphics{Figures/fig4_condition_gains.pdf}
-    \caption{Relative improvement in macro F1 scores across experimental conditions. Columns compare gains from (a, d) adding demographics to the blind baseline; (b, e) using context beliefs in place of demographics; and (c, f) using both demographics and context beliefs. The top row shows the mean of the \numLLMs{} LLMs and the bottom row their majority vote. Points show the observed difference in macro F1; error bars indicate 95\% confidence intervals from a paired bootstrap that resamples users (10,000 resamples).
+    \caption{\changed{Difference in macro F1 (percentage points) between experimental conditions.} Columns compare gains from (a, d) adding demographics to the blind baseline; (b, e) using context beliefs in place of demographics; and (c, f) using both demographics and context beliefs. The top row shows the mean of the \numLLMs{} LLMs and the bottom row their majority vote. Points show the observed difference in macro F1; error bars indicate 95\% confidence intervals from a paired bootstrap that resamples users (10,000 resamples).
     Statistical significance is indicated by black markers, whereas non-significant estimates are depicted in gray.
     Identity-linked domains (top, as in Figure~\ref{fig:category_identity_linked}) are separated from the other domains by a horizontal line; within each group, categories are ordered by number of test beliefs}
     \label{fig:relative_condition_improvement}
 \end{figure}
 
-\changed{These patterns are consistent with a difference in how closely beliefs are tied to social identity across domains.
-For Politics, Religion and Society, demographics alone produce substantial improvements, while context beliefs add comparatively little beyond what demographics already provide, which suggests that beliefs in these domains are closely coupled to social identity and group membership.
-For Sports and Entertainment, demographics provide little improvement over the blind baseline, yet context beliefs yield clear gains.
-These gains need not reflect the content of users' prior stances, however.
-A majority-stance baseline, which predicts that a user takes on each test belief the stance they took on most of their context beliefs, does as well as the LLMs in both categories (Table~\ref{tab:baseline_comparison}, \S\ref{sec:additional_results}).
+\changed{Table~\ref{tab:baseline_comparison} (\S\ref{sec:additional_results}) compares the LLMs with the majority-stance baseline (\S\ref{subsec:evaluation}).
 Pooled over identity-linked domains, the better of the two conditions with context beliefs exceeds this baseline by 4.6 points for the mean of models (95\% CI [2.9, 6.3]) and 9.1 points for the majority vote ([7.4, 10.9]).
-Pooled over the other domains, neither difference is significant ($-$1.1 [$-$2.6, 0.3] and 1.2 [$-$0.5, 3.0]).
-In the other domains, then, much of the gain from context beliefs may come from how often a user agrees in general rather than from what they believe.}
+Pooled over the other domains, neither difference is statistically significant ($-$1.1 [$-$2.6, 0.3] and 1.2 [$-$0.5, 3.0]).
+In Sports and Entertainment, where context beliefs give the clearest gains over demographics, the baseline does as well as the LLMs.}
 
 Table~\ref{tab:model_wise_results} shows individual model performance across input conditions.
 \changed{For the mean of the nine models, pooled across categories,} demographics improve macro F1 over the blind baseline by \changed{5.5} percentage points, context beliefs by \changed{6.0} points, and the combined condition by \changed{7.3} points.
@@ -456,7 +465,7 @@ Table~\ref{tab:model_wise_results} shows individual model performance across inp
 
 The combined condition yields the highest macro F1 for 8 of 9 models; DeepSeek R1 Distill Qwen-7B is the exception, peaking under demographics alone.
 Improvements from blind to best condition range from +2.5 to +11.0 percentage points (median: +8.2).
-Context beliefs outperform demographics in 6 of 9 models, suggesting that expressed prior beliefs are, on average, slightly more informative than demographic attributes.
+Context beliefs outperform demographics in 6 of 9 models\changed{, but pooled across categories the difference is small and not statistically significant for the mean of models (0.5 points, 95\% CI [$-$0.1, 1.2]); which source is more informative depends on the domain.}
 Phi-4 achieves the highest overall score (63.5\%) in the combined condition.
 
 Overall, LLMs can leverage both demographics and context beliefs to improve belief prediction, but performance varies considerably across categories and models.
@@ -466,7 +475,7 @@ Overall, LLMs can leverage both demographics and context beliefs to improve beli
 \section{Discussion}\label{sec:discussion} %{{{
 
 Our results show that both demographic attributes and prior expressed beliefs tend to improve predictions over the blind baseline, and combining them yields the best performance in most---but not all---belief categories.
-However, the optimal input condition varies substantially across domains: some categories benefit most from the combined condition, others from context beliefs alone, and still others from demographics alone. In several cases, adding a second information source actually degrades performance relative to using one source, suggesting that the relationship between input richness and predictive accuracy is not monotonic.
+\changed{However, where these gains come from differs by domain. In identity-linked domains, demographics account for most of the gain and still add to context beliefs; in the other domains, the gain comes mainly from context beliefs, and adding demographics gives no statistically significant gain beyond them.} In several cases, adding a second information source actually degrades performance relative to using one source, suggesting that the relationship between input richness and predictive accuracy is not monotonic.
 From a machine behavior perspective~\cite{rahwan2019machine}, this pattern indicates that LLMs can leverage contextual cues to personalize inferences beyond broad population tendencies, yet even under the richest conditions, absolute accuracy remains moderate.
 
 Demographic attributes provide high-level social priors---statistical regularities about how people with similar backgrounds tend to reason about different issues.
@@ -474,11 +483,13 @@ Prior belief statements, by contrast, offer direct evidence of a user's expresse
 When combined, we expect that demographics establish a population baseline that context beliefs refine. However, the magnitude and characteristics of this gain varies considerably across belief domains and are not linear. 
 
 The variation in accuracy across belief domains offers further insight into how LLMs capture the structure of human belief systems.
-Categories like religion, politics, and science achieve the highest accuracy, as well as the biggest gain via demographic information, likely because these domains are highly salient, composed of sets of coherent beliefs, and tightly coupled with demographics and social identity.
+\changed{Identity-linked categories such as Religion, Politics and Philosophy achieve among the highest accuracy and the largest gains from demographic information,} likely because these domains are highly salient, composed of sets of coherent beliefs, and tightly coupled with demographics and social identity.
 This pattern aligns with the idea of coherent belief systems: some belief domains form densely interconnected networks of mutually reinforcing, coherently interlocked ideas, while others remain loosely organized.
 These results suggest that LLMs may be sensitive to this theoretical structure, performing best where beliefs are internally coherent, and struggling more where the associations and coherency among beliefs are not so strong.
 Training data composition may amplify these effects, as highly polarized domains tend to produce sharper linguistic contrasts between positions in the text corpora from which models learn.
-However, this reliance on demographics is not uniform: for Sports and Entertainment, demographics add little but prior beliefs help, pointing to more idiosyncratic, experience-driven preferences.
+However, this reliance on demographics is not uniform: for Sports and Entertainment, demographics add little but prior beliefs help\changed{.
+These gains need not reflect what users believe, because a majority-stance baseline, which uses only how often a user agrees, does as well as the LLMs in both categories and across the other domains as a group (Table~\ref{tab:baseline_comparison}).
+The LLMs exceed this baseline mainly in identity-linked domains, which is consistent with the view that stances in these domains are more interconnected, so a user's stance on one proposition carries information about their stance on a related one.}
 
 Performance also varies across models in ways that reveal something about how they encode social information.
 Aggregating predictions via majority vote consistently outperforms averaging individual model scores, suggesting that different models make partially complementary errors.
