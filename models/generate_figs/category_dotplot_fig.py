@@ -143,7 +143,8 @@ def domain_group(category: str) -> str:
 # ---------------------------------------------------------------------------
 def category_label(row) -> str:
     name = CATEGORY_LABELS.get(row["category"], row["category"])
-    return f"{name} ({row['n']:,})" if SHOW_COUNTS else name
+    # The count goes on a second line, which keeps the label column narrow.
+    return f"{name}\n({row['n']:,})" if SHOW_COUNTS else name
 
 
 def panel_order(df: pd.DataFrame) -> pd.DataFrame:
@@ -201,7 +202,7 @@ def plot_figure(results: dict, group: str, title: str, out_path: Path) -> None:
     frames = {agg: df.set_index("category").loc[order].reset_index() for agg, df in frames.items()}
 
     # Printed size: 6.5 in text width; inches for every margin.
-    width, left, gap, right, bottom, top, row = 6.5, 1.4, 0.25, 0.15, 0.42, 0.95, 0.3
+    width, left, gap, right, bottom, top, row = 6.5, 0.95, 0.18, 0.08, 0.42, 0.95, 0.3
     n_rows = len(order)
     height = bottom + row * n_rows + top
     ax_w = (width - left - gap - right) / 2
