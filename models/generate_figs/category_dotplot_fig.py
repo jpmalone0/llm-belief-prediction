@@ -41,18 +41,12 @@ from libs.baseline import load_split, majority_stance_predictions
 from libs.bootstrap import holm_adjust, observed_score, paired_cluster_bootstrap
 from libs.config_loader import load_config
 from libs.results_loader import CONDITIONS, load_predictions
+from libs.figstyle import CONDITION_STYLE, RC_PARAMS
 
 STANCE_CONDITIONS = ["context_beliefs", "beliefs_demographics"]
 OVERALL = "__overall__"
 
-# Monochrome styling, kept from the original figures; markers tell the
-# conditions apart in print.
-STYLE = {
-    "blind":                {"label": "Blind",                  "color": "black",      "marker": "o"},
-    "demographics":         {"label": "Demographics",           "color": "slategrey",  "marker": "s"},
-    "context_beliefs":      {"label": "Context beliefs",        "color": "dimgray",    "marker": "^"},
-    "beliefs_demographics": {"label": "Beliefs + Demographics", "color": "lightgrey",  "marker": "D"},
-}
+STYLE = CONDITION_STYLE
 CATEGORY_LABELS = {OVERALL: "Overall", "Places-Travel": "Places/Travel"}
 CHANCE = 0.5          # stems start here: roughly the macro F1 of random guessing
 XLIM = (0.30, 0.75)   # shared by both figures so they can be compared directly
@@ -74,9 +68,6 @@ PANELS = (  # (group, file suffix, title); same title pattern as Figure 4
 )
 AGG_NAMES = {"mean": "Mean", "ensemble": "Ensemble"}
 BASELINE_STYLE = {"color": "black", "linewidth": 0.8, "label": "Majority-stance baseline"}
-# Shared with the Figure 4 script (ablation_significance_fig.py).
-RC_PARAMS = {"font.family": "cmr10", "axes.unicode_minus": False, "font.size": 8,
-             "mathtext.fontset": "cm", "axes.formatter.use_mathtext": True}
 
 
 # ---------------------------------------------------------------------------
