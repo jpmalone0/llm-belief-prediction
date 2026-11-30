@@ -73,13 +73,13 @@ def compute(test: pd.DataFrame, preds: dict, agg: str, n_boot: int, seed: int) -
 
 
 def to_latex(df: pd.DataFrame) -> str:
-    """Tabular body in the layout of the published Tables S3 and S4."""
-    lines = [r"\begin{tabular}{lcccc}", r"\toprule",
-             " & " + " & ".join(HEADERS) + r" \\",
-             r"Category & & & & \\", r"\midrule"]
-    for name in df["category"].unique():
-        if name == OVERALL:
-            lines.append(r"\midrule")
+    """Tabular in the layout of supp.tex: a rotated "Category" label spans the rows."""
+    names = list(df["category"].unique())
+    n_cat = sum(name != OVERALL for name in names)
+    lines = [r"\begin{tabular}{c l cccc }", r"    \toprule",
+             "    & & " + " & ".join(HEADERS) + r"\\", r"    \midrule",
+             rf"    \multirow{{{n_cat}}}{{*}}{{\rotatebox{{90}}{{Category}}}}"]
+    for name in names:
         sub = df[df["category"] == name].set_index("condition").loc[CONDITIONS]
         best = sub["accuracy"].round(3).max()
         cells = []
@@ -89,9 +89,10 @@ def to_latex(df: pd.DataFrame) -> str:
             if round(sub.loc[cond, "accuracy"], 3) == best:
                 cell = rf"\textbf{{{cell}}}"
             cells.append(cell)
-        label = OVERALL_LABEL if name == OVERALL else CATEGORY_LABELS.get(name, name)
-        lines.append(f"{label} & " + " & ".join(cells) + r" \\")
-    lines += [r"\bottomrule", r"\end{tabular}"]
+        label = (rf"\textbf{{{OVERALL_LABEL}}}" if name == OVERALL
+                 else CATEGORY_LABELS.get(name, name))
+        lines.append(f"    & {label:<13} & " + " & ".join(cells) + r"\\")
+    lines += [r"    \bottomrule", r"\end{tabular}"]
     return "\n".join(lines) + "\n"
 
 
