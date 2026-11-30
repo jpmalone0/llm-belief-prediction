@@ -15,7 +15,7 @@ includes them without scaling. They show point estimates only; the paired
 user-level bootstrap (best condition with prior stances vs. baseline) is
 written to the CSVs but does not affect the figures.
 
-Outputs: category_dotplot_identity_linked.pdf, category_dotplot_other.pdf,
+Outputs: fig2_category_identity_linked.pdf, fig3_category_other.pdf,
 and category_dotplot_{mean,ensemble}.csv with every number drawn.
 
 Usage:
@@ -67,9 +67,9 @@ IDENTITY_LINKED = {"Politics", "Religion", "Society", "Philosophy", "Economics",
                    "Science", "Health", "Education", "News"}
 OTHER = {"Miscellaneous", "People", "Technology", "Entertainment", "Sports", "Games",
          "Funny", "Arts", "Music", "Movies", "TV", "Places-Travel", "Cars", "Fashion"}
-FIGURES = (  # (domain group, file suffix, figure title)
-    ("identity_linked", "identity_linked", "Macro F1 by Category: Identity-Linked Domains"),
-    ("other", "other", "Macro F1 by Category: Other Domains"),
+FIGURES = (  # (domain group, output file stem, figure title)
+    ("identity_linked", "fig2_category_identity_linked", "Macro F1 by Category: Identity-Linked Domains"),
+    ("other", "fig3_category_other", "Macro F1 by Category: Other Domains"),
 )
 AGG_TITLES = {"mean": "Mean of Models", "ensemble": "Majority-Vote Ensemble"}
 PANEL_LABEL_FONT = {"family": "Times New Roman", "weight": "bold", "size": 10}  # as figquilt
@@ -278,7 +278,7 @@ def main():
         summarize(results[agg], agg)
         print(f"Saved {csv}")
     for group, suffix, title in FIGURES:
-        path = out_dir / f"category_dotplot_{suffix}.pdf"
+        path = out_dir / f"{suffix}.pdf"
         plot_figure(results, group, title, path)
         print(f"Saved {path}")
 
