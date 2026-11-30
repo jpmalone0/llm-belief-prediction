@@ -1,9 +1,3 @@
-Create a package that you can install and use throughout the project. Use the
-editable installation by running 
-
-```
-pip install -e PROJECT_PACKAGE_NAME
-```
-
-so that you don't need to keep reinstalling the library. Other external
-libraries can be installed here as well. 
+Shared code imported by the scripts in `models/`: evaluation metrics, the
+majority-stance baseline, the user-level bootstrap, result loading, and figure
+style. `environment.yaml` is the conda environment used on the cluster.
