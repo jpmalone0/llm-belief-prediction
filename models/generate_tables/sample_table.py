@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""Table S6: demographic composition of the users in the experiments.
+
+One row per user (5,712 users in the final split). Profile attributes are
+self-reported and optional; "Not disclosed" pools the platform's
+non-answers ("Not Saying", "Prefer not to say", "- Private -", blank).
+Age and country are parsed from the profile description shown to the
+models (e.g. "22-year old male in Austin, Texas, United States."). Values
+held by fewer than MIN_SHARE of users are pooled into "All other values".
+
+Writes the table body to <out-dir>/table_s6_sample.tex and prints the
+summary numbers quoted in the supplement text.
+
+Usage:
+    python models/generate_tables/sample_table.py [--split FILE] [--out-dir DIR]
+"""
+import argparse
+import sys
+from pathlib import Path
+
+import pandas as pd
+
+project_root = Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(project_root))
+
+from libs.baseline import load_split
+
+MIN_SHARE = 0.02
+NOT_DISCLOSED = {"Not Saying", "Prefer not to say", "- Private -", ""}
+AGE_BINS = [12, 17, 24, 34, 44, 64, 89, 200]
+AGE_LABELS = ["13--17", "18--24", "25--34", "35--44", "45--64", "65--89", "90 or older"]
+# Ordinal attributes: every value is shown, in this order (none pooled).
+ORDERED = {
+    "age": AGE_LABELS,
+    "education": ["High School", "Some College", "Associates Degree", "Bachelors Degree",
+                  "Graduate Degree", "Post Doctoral", "Other"],
+    "income": ["Less than $25,000", "$25,000 to $35,000", "$35,000 to $50,000",
+               "$50,000 to $75,000", "$75,000 to $100,000", "$100,000 to $150,000",
+               "More than $150,000", "Other"],
+}
+LEFT = [("Gender", "gender"), ("Age", "age"), ("Country", "country"),
+        ("Ethnicity", "ethnicity"), ("Education", "education")]
+RIGHT = [("Political ideology", "political_ideology"), ("Religion", "religious_ideology"),
+         ("Income", "income"), ("Relationship status", "relationship")]
+
+
+def user_table(df: pd.DataFrame) -> pd.DataFrame:
+    users = df.drop_duplicates("username").set_index("username")
+    age = users["description"].str.extract(r"(\d+)-year old")[0].astype(float)
+    users["age"] = pd.cut(age, AGE_BINS, labels=AGE_LABELS).astype(object)
+    place = users["description"].str.extract(r"year old \S+ in (.*)\.$")[0]
+    country = place.str.split(",").str[-1].str.strip()
+    users["country"] = country.where(country.isna() | (country == "United States"), "Other country")
+    # Pool Christian denominations so the table fits on one page.
+    users["religious_ideology"] = users["religious_ideology"].where(
+        ~users["religious_ideology"].fillna("").str.startswith("Christian"), "Christian (any)")
+    return users
+
+
+def attribute_rows(values: pd.Series, n_users: int, order=None) -> list:
+    values = values.fillna("").replace(list(NOT_DISCLOSED), "Not disclosed")
+    counts = values.value_counts()
+    disclosed = counts.drop("Not disclosed", errors="ignore")
+    if order is not None:
+        shown = disclosed.reindex([v for v in order if v in disclosed.index])
+    else:
+        shown = disclosed[disclosed / n_users >= MIN_SHARE]
+    rows = list(shown.items())
+    rest = disclosed.drop(shown.index).sum()
+    if rest:
+        rows.append(("All other values", rest))
+    rows.append(("Not disclosed", counts.get("Not disclosed", 0)))
+    return rows
+
+
+def block(users: pd.DataFrame, spec: list) -> list:
+    n = len(users)
+    lines = []
+    for heading, column in spec:
+        order = ORDERED.get(column)
+        lines.append(rf"\multicolumn{{3}}{{l}}{{\textit{{{heading}}}}}\\")
+        for value, count in attribute_rows(users[column], n, order):
+            label = "Other (profile option)" if value == "Other" else str(value)
+            label = label.replace("$", r"\$").replace("&", r"\&")
+            lines.append(rf"\quad {label} & {count:,} & {100 * count / n:.1f}\\")
+    return lines
+
+
+def tabular(lines: list) -> str:
+    head = [r"\begin{tabular}[t]{@{}l r r@{}}", r"\toprule", r"& Users & \%\\", r"\midrule"]
+    return "\n".join(head + lines + [r"\bottomrule", r"\end{tabular}"])
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--split", type=Path,
+                        default=project_root / "data" / "derived" / "ablation_split.pkl")
+    parser.add_argument("--out-dir", type=Path, default=project_root / "results" / "tables")
+    args = parser.parse_args()
+
+    df = load_split(args.split)
+    users = user_table(df)
+    body = (r"\begin{minipage}[t]{0.48\textwidth}\centering" + "\n" + tabular(block(users, LEFT))
+            + "\n" + r"\end{minipage}\hfill" + "\n"
+            + r"\begin{minipage}[t]{0.48\textwidth}\centering" + "\n" + tabular(block(users, RIGHT))
+            + "\n" + r"\end{minipage}" + "\n")
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+    path = args.out_dir / "table_s6_sample.tex"
+    path.write_text("% Generated by models/generate_tables/sample_table.py\n" + body)
+    print(f"Saved {path}")
+
+    age = users["description"].str.extract(r"(\d+)-year old")[0].astype(float)
+    test = df[df["belief_type"] == "test"]
+    print(f"users={len(users)}, beliefs={len(df)}, dates {df['date'].min():%Y-%m} to {df['date'].max():%Y-%m}")
+    print(f"age given: {age.notna().mean():.1%}; median {age.median():.0f}; "
+          f"IQR {age.quantile(.25):.0f}-{age.quantile(.75):.0f}; 90+: {(age >= 90).sum()}")
+    print(f"agree share: all {(df['label'] == 'agree').mean():.1%}, test {(test['label'] == 'agree').mean():.1%}")
+
+
+if __name__ == "__main__":
+    main()
