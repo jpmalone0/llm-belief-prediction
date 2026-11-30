@@ -69,6 +69,39 @@ def method_score(counts: np.ndarray) -> np.ndarray:
     return macro_f1_from_counts(counts).mean(axis=-1)
 
 
+def accuracy_from_counts(counts: np.ndarray) -> np.ndarray:
+    """Adjusted accuracy over the last axis (invalid outputs count as errors)."""
+    c = counts.astype(float)
+    correct = c[..., TP] + c[..., TN]
+    return correct / (c.sum(axis=-1) + 1e-7)
+
+
+METRICS = {"macro_f1": macro_f1_from_counts, "accuracy": accuracy_from_counts}
+
+
+def cluster_bootstrap(is_agree, clusters, preds, metric: str = "macro_f1",
+                      n_boot: int = 10_000, seed: int = 42, chunk: int = 500) -> dict:
+    """Observed score and bootstrap SD for one method, resampling clusters.
+
+    The score is the metric averaged across model columns, as in method_score.
+    """
+    fn = METRICS[metric]
+    counts = cluster_counts(confusion_indicators(is_agree, preds), clusters)
+    n_clusters = counts.shape[0]
+    observed = float(fn(counts.sum(axis=0)).mean(axis=-1))
+
+    rng = np.random.default_rng(seed)
+    probs = np.full(n_clusters, 1.0 / n_clusters)
+    flat = counts.reshape(n_clusters, -1)
+    scores = np.empty(n_boot)
+    for start in range(0, n_boot, chunk):
+        size = min(chunk, n_boot - start)
+        weights = rng.multinomial(n_clusters, probs, size=size)
+        boot = (weights @ flat).reshape((size,) + counts.shape[1:])
+        scores[start:start + size] = fn(boot).mean(axis=-1)
+    return {"score": observed, "sd": float(scores.std(ddof=1)), "n_clusters": int(n_clusters)}
+
+
 def observed_score(is_agree, preds) -> float:
     """Mean macro F1 across model columns on the full sample (no resampling)."""
     counts = confusion_indicators(is_agree, preds).sum(axis=0)
