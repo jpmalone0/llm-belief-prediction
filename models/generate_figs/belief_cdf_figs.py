@@ -119,7 +119,6 @@ def plot_cdf(df_subset: pd.DataFrame, title_suffix: str, filename_suffix: str):
     plt.close()
 
 # Execute plots
-plot_cdf(df, "All Beliefs", "all")
 plot_cdf(df[df["belief_type"] == "context"], "Context Beliefs", "context")
 plot_cdf(df[df["belief_type"] == "test"], "Test Beliefs", "test")
 
