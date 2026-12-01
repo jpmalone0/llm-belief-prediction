@@ -360,7 +360,7 @@ False
 We aggregate the \numLLMs{} LLMs in two ways: the mean of the individual models' scores, which reflects typical model behavior, and a majority vote across models on each prediction, which gives a consensus measure.}
 
 \changed{We group the 23 belief categories into two domains.
-Identity-linked domains are the categories whose debates mainly or often concern contested political, religious or moral questions: Politics, Religion, Society, Philosophy, Economics, Science, Health, Education and News.
+Identity-linked domains are the categories whose debates mainly or often concern contested political, religious, or moral questions: Politics, Religion, Society, Philosophy, Economics, Science, Health, Education, and News.
 The remaining 14 categories form the other domains.}
 
 \changed{To compare two conditions, we report the observed difference in macro F1 with a 95\% confidence interval from a paired bootstrap over users.
@@ -389,7 +389,7 @@ Where these gains arise, however, differs between identity-linked and other doma
     \centering
     \includegraphics{Figures/fig2_category_identity_linked.pdf}
     \caption{Macro F1 by category and input condition for identity-linked domains.
-    These are the categories whose debates mainly or often concern contested political, religious or moral questions, for (a) the mean of the \numLLMs{} LLMs and (b) their majority vote.
+    These are the categories whose debates mainly or often concern contested political, religious, or moral questions, for (a) the mean of the \numLLMs{} LLMs and (b) their majority vote.
     Each stem shows one condition and starts at 0.5, roughly the score of random guessing.
     The top row pools all categories in the figure.
     Numbers in parentheses represent the number of test beliefs for each category.}
@@ -411,12 +411,12 @@ Averaged across these categories, the combined condition exceeds demographics al
 Religion is predicted most accurately of all categories under both aggregation methods.}
 
 \changed{In the other domains (Figure~\ref{fig:category_other}), however, demographics help little: their gain over the blind condition is significant only for People, and only for the mean of models (Figure~\ref{fig:relative_condition_improvement}a, d).
-In several categories (e.g., Entertainment, Funny, Music and Places/Travel), demographics even score below the blind condition.
+In several categories (e.g., Entertainment, Funny, Music, and Places/Travel), demographics even score below the blind condition.
 Most of the gain in these domains comes from context beliefs, which significantly outperform demographics in 9 of the 14 categories for the mean of models and 4 for the majority vote (Figure~\ref{fig:relative_condition_improvement}b, e).
 Averaged across these categories, the combined condition exceeds demographics alone by 4.0 points for the mean and 5.1 points for the majority vote.}
 
-\changed{Adding demographics to context beliefs (Figure~\ref{fig:relative_condition_improvement}c, f) yields small but statistically significant gains in 6 of the 9 identity-linked categories for the mean of models and 3 for the majority vote (Politics, Religion and Society under both).
-In the other domains, no category shows a significant gain, and in several (e.g., Technology, Arts and TV) the combined condition scores below context beliefs alone.
+\changed{Adding demographics to context beliefs (Figure~\ref{fig:relative_condition_improvement}c, f) yields small but statistically significant gains in 6 of the 9 identity-linked categories for the mean of models and 3 for the majority vote (Politics, Religion, and Society under both).
+In the other domains, no category shows a significant gain, and in several (e.g., Technology, Arts, and TV) the combined condition scores below context beliefs alone.
 Demographics therefore carry information beyond a user's prior stances primarily in identity-linked domains.}
 
 \begin{figure}[!htbp]
@@ -483,7 +483,7 @@ Prior belief statements, by contrast, offer direct evidence of a user's expresse
 When combined, we expect that demographics establish a population baseline that context beliefs refine. However, the magnitude and characteristics of this gain varies considerably across belief domains and are not linear. 
 
 The variation in accuracy across belief domains offers further insight into how LLMs capture the structure of human belief systems.
-\changed{Identity-linked categories such as Religion, Politics and Philosophy achieve among the highest accuracy and the largest gains from demographic information,} likely because these domains are highly salient, composed of sets of coherent beliefs, and tightly coupled with demographics and social identity.
+\changed{Identity-linked categories such as Religion, Politics, and Philosophy achieve among the highest accuracy and the largest gains from demographic information,} likely because these domains are highly salient, composed of sets of coherent beliefs, and tightly coupled with demographics and social identity.
 This pattern aligns with the idea of coherent belief systems: some belief domains form densely interconnected networks of mutually reinforcing, coherently interlocked ideas, while others remain loosely organized.
 These results suggest that LLMs may be sensitive to this theoretical structure, performing best where beliefs are internally coherent, and struggling more where the associations and coherency among beliefs are not so strong.
 Training data composition may amplify these effects, as highly polarized domains tend to produce sharper linguistic contrasts between positions in the text corpora from which models learn.

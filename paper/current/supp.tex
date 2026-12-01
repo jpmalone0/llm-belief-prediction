@@ -11,8 +11,8 @@ Age and country come from the free-text profile description (e.g., ``23-year old
 Age reflects the profile at the time the corpus was collected, not at the time of each debate.
 A total of 142 users (2.5\%) list an age of 90 or older; we keep these values because the models see them, but most are likely not genuine.}
 
-\changed{Among users who answer each question, the sample is young (median age 24, interquartile range 20--30), mostly male (81.9\%), mostly white (72.7\%) and, where a location is given, mostly in the United States (81.6\%).
-Political ideology is spread across many positions; conservatives (12.6\% of all users), liberals (8.6\%) and libertarians (7.5\%) are the most common.
+\changed{Among users who answer each question, the sample is young (median age 24, interquartile range 20--30), mostly male (81.9\%), mostly white (72.7\%), and, where a location is given, mostly in the United States (81.6\%).
+Political ideology is spread across many positions; conservatives (12.6\% of all users), liberals (8.6\%), and libertarians (7.5\%) are the most common.
 Christians of any denomination (26.8\%) and atheists (16.4\%) are the largest religious groups.
 Stances are close to balanced: 45.5\% of all beliefs and 44.0\% of test beliefs are agreements.}
 
@@ -34,7 +34,7 @@ Stances are close to balanced: 45.5\% of all beliefs and 44.0\% of test beliefs 
 Figure~\ref{fig:f1_vs_num_context} shows macro F1 as a function of the number of context beliefs in the prompt, for the mean of the nine models and for each model.
 On average, performance in the two conditions with context beliefs rises from 3--4 to about 9--32 context beliefs (beliefs + demographics: from 56.9 to 58.9 macro F1) and then levels off or declines slightly.
 The blind condition stays near 50 in every bin, so users with more context beliefs are not inherently easier to predict.
-The trend differs across models: it is clearest for Qwen3, Phi 4 and Mistral (gains of 3 to 4 points) and weak or absent for DeepSeek R1 Distill Qwen, Gemma 3 4B and both Llama models (under 1 point).
+The trend differs across models: it is clearest for Qwen3, Phi 4, and Mistral (gains of 3 to 4 points) and weak or absent for DeepSeek R1 Distill Qwen, Gemma 3 4B, and both Llama models (under 1 point).
 That performance stops improving beyond a few dozen context beliefs may reflect limitations in LLMs' ability to integrate and reason over large amounts of information, consistent with other findings that show gaps in LLM capabilities when it comes to understanding longer sequences~\cite{hong2025context}.
 \begin{figure}[!htbp]
     \centering
