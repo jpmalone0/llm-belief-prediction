@@ -422,8 +422,9 @@ Where these gains arise, however, differs between identity-linked and other doma
     \label{fig:category_other}
 \end{figure}
 
-\changed{In identity-linked domains (Figure~\ref{fig:category_identity_linked}), demographics alone produce large gains over the blind condition, statistically significant in 8 of the 9 categories under both aggregation methods (Figure~\ref{fig:relative_condition_improvement}a, d).
-Replacing demographics with context beliefs gives no significant gain in any of these categories for the mean of models, and in only one (Science) for the majority vote (Figure~\ref{fig:relative_condition_improvement}b, e).
+\changed{In identity-linked domains (Figure~\ref{fig:category_identity_linked}), demographics and context beliefs each produce large gains over the blind condition.
+Pooled over these categories, demographics add 7.1 points for the mean of models and 9.0 points for the majority vote, and context beliefs add 6.8 and 10.0 points.
+The gain from demographics is statistically significant in 8 of the 9 categories under both aggregation methods (Figure~\ref{fig:relative_condition_improvement}a, d), and replacing demographics with context beliefs changes no category significantly for the mean of models and improves only one (Science) for the majority vote (Figure~\ref{fig:relative_condition_improvement}b, e).
 Adding context beliefs to demographics adds more still, but comparatively little.
 Averaged across these categories, the combined condition exceeds demographics alone by 1.1 points for the mean of models and 1.9 points for the majority vote.
 Religion is predicted most accurately of all categories under both aggregation methods.}
@@ -494,7 +495,7 @@ Overall, LLMs can leverage both demographics and context beliefs to improve beli
 \section{Discussion}\label{sec:discussion} %{{{
 
 Our results show that both demographic attributes and prior expressed beliefs tend to improve predictions over the blind baseline, and combining them yields the best performance in most---but not all---belief categories.
-\changed{However, where these gains come from differs by domain. In identity-linked domains, demographics account for most of the gain and still add to context beliefs; in the other domains, the gain comes mainly from context beliefs, and adding demographics gives no statistically significant gain beyond them.} In several cases, adding a second information source actually degrades performance relative to using one source, suggesting that the relationship between input richness and predictive accuracy is not monotonic.
+\changed{However, where these gains come from differs by domain. In identity-linked domains, demographics and context beliefs improve predictions by similar amounts, and combining them adds a small but statistically significant gain; in the other domains, the gain comes mainly from context beliefs, and adding demographics gives no statistically significant gain beyond them.} In several cases, adding a second information source actually degrades performance relative to using one source, suggesting that the relationship between input richness and predictive accuracy is not monotonic.
 From a machine behavior perspective~\cite{rahwan2019machine}, this pattern indicates that LLMs can leverage contextual cues to personalize inferences beyond broad population tendencies, yet even under the richest conditions, absolute accuracy remains moderate.
 
 Demographic attributes provide high-level social priors---statistical regularities about how people with similar backgrounds tend to reason about different issues.
