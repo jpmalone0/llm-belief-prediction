@@ -131,24 +131,33 @@ Yet how LLMs capture this interrelated landscape of beliefs remains unclear. For
 
 Beliefs shape how we interpret and navigate the world.
 Rather than existing in isolation, they are shaped by external experience, by others, and by their mutual interactions.
-These interrelations form complex networks---belief systems---that structure how we make sense of reality~\cite{WhatAreBeliefSystems}.
-Within such networks, a shift in one belief can trigger changes in others, while a belief may resist external influence due to interlocking commitments.
-Understanding this rich network structure is therefore critical to understanding human belief dynamics.
+These interrelations form complex networks---belief systems---that structure how we make sense of reality~\changed{\cite{converse1964nature, boutyline2017belief, WhatAreBeliefSystems}}.
+Within such networks, a shift in one belief can trigger changes in others, while a belief may resist external influence due to interlocking commitments\changed{~\cite{dalege2016toward}}.
+Understanding this rich network structure is therefore critical to understanding human beliefs.
 
-While some beliefs are connected through logical necessity, other associations can emerge without any apparent logical connection.
-One's demographic background and upbringing provide experiences that lead to certain sets of beliefs; associations between beliefs may also spread through social contagion~\cite{LiberalLattes, ObesitySpread,SocialStructureOfGangHomicide, AssociativeDiffusion}.
+While some beliefs are connected through logical necessity, other associations can emerge without any apparent connection.
+One's demographic background and upbringing, \changed{for example, provide experiences that lead toward similar sets of beliefs.}
+\changed{Associations between beliefs may also spread through social contagion~\cite{LiberalLattes, ObesitySpread,SocialStructureOfGangHomicide, AssociativeDiffusion}}.
 Once such associations emerge, however spurious they may be, they can be reinforced and hardened through social processes~\cite{OpinionCascadesAndUnpredictability}.
+\changed{These accounts suggest two routes to inferring what someone believes: from who they are, and from what else they are known to believe.}
 
 Despite these insights, systematically studying belief systems at scale remains challenging, primarily due to the lack of large-scale data on belief networks.
 Recent advances in large language models (LLMs) offer a new computational approach: because LLMs effectively capture psychological and social structures embedded in human-generated text~\cite{kozlowski2019geometry, GenerativeAIForSocialScience}, they may provide a window into how beliefs interrelate.
 Studies have used LLMs for related social inference tasks, such as simulating human behavior~\cite{OutOfOneMany, ReplaceHumanParticipants, aher2023usinglargelanguagemodels, horton2023largelanguagemodelssimulated} and predicting public opinion~\cite{chu2023languagemodelstrainedmedia, kim2024aiaugmentedsurveysleveraginglarge, evaluatingLLMsinGeneratingHCI, jiang2022communitylmprobingpartisanworldviews}.
+\changed{Recent work suggests that LLMs can use both routes for belief inference: conditioned on demographics, they reproduce the opinion patterns of demographic groups~\cite{santurkar2023opinionslanguagemodelsreflect, OutOfOneMany}, and given some of a person's stated opinions, they can predict the others~\cite{hwang2023aligning, ma2025can}.}
 However, these efforts largely center on specific sociopolitical domains, and existing benchmarks focus on stance detection or opinion prediction within narrow contexts~\cite{chu2023languagemodelstrainedmedia, kim2024aiaugmentedsurveysleveraginglarge, jiang2022communitylmprobingpartisanworldviews, ZeroShot}.
-They do not systematically evaluate how well LLMs capture the correlational structure of beliefs across diverse domains---an important gap, as LLMs are prone to hallucinations~\cite{Huang_2024, bang-etal-2023-multitask} and biases~\cite{Hartmann2023ThePI,qi2024representationbiaspoliticalsample}, which could amplify errors or reinforce stereotypes when applied broadly.
 
 A recent study introduced a method to fine-tune an LLM encoder to capture this correlational structure in a latent space~\cite{NeuralEmbedding}.
-Although this marks an important step toward understanding belief associations, as LLMs become increasingly embedded in society, we also need to understand their \emph{behaviors}~\cite{rahwan2019machine}---how off-the-shelf LLMs, without task-specific fine-tuning, represent the correlational structure of belief systems.
+\changed{As LLMs become increasingly embedded in society, however, we also need to understand the \emph{behavior} of off-the-shelf models~\cite{rahwan2019machine}: which route to inference they rely on, and in which domains.
+Which route a model relies on matters in practice: a model that infers beliefs from demographics treats a person as a typical member of their group, which risks reproducing stereotypes~\cite{qi2024representationbiaspoliticalsample}.
+If beliefs in some domains are more closely tied to group identity than in others, a model's reliance on demographics and on prior stances should differ across domains, but prior work has examined mainly sociopolitical topics.
+Better predictions from prior stances also need not mean that a model uses what a person believes, because models can score well by predicting typical answers rather than individual ones~\cite{ahn2026itemmean}.}
 
-Here, we ask what helps LLMs predict human beliefs: demographic information (who someone is) or prior expressed stances (what else they believe)? Using a benchmark constructed from an online debate platform, we evaluate several open-weight LLMs and find that both types of information improve predictions, but their relative value varies across domains: demographics matter more for identity-linked beliefs like politics and religion, while prior stances matter more for idiosyncratic domains like sports and entertainment. These findings reveal both the capacities and limitations of current LLMs in reasoning about human beliefs, advancing our understanding of how models leverage different types of social information.
+Here, we ask what helps LLMs predict human beliefs: demographic information (who someone is) or prior expressed stances (what else they believe)?
+\changed{Using a benchmark constructed from an online debate platform, we give nine open-weight LLMs no information, demographics, prior stances, or both, across 23 belief categories.
+In identity-linked domains such as politics and religion, demographics and prior stances improve predictions by similar amounts, and combining them works best.
+In other domains, such as sports and entertainment, only prior stances help, and they help no more than a baseline that predicts each user's most common stance.
+The models thus appear to use what a person believes mainly in the domains where who they are also matters most.}
 %}}}
 
 \section{Related Work}\label{sec:related work} %{{{
