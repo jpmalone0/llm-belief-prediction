@@ -56,11 +56,6 @@
 \usepackage[colorinlistoftodos,textsize=small]{todonotes}
 \newcommand{\yy}[1]{\todo[color=red!40]{YY: #1}}
 \newcommand{\jm}[1]{\todo[color=blue!40]{JM: #1}}
-% Revision notes: full-width highlighted boxes in the PDF. Remove before submission.
-\newcommand{\revtodo}[1]{\todo[inline,color=orange!30]{\textbf{Revision:} #1}}
-% Text changed in the revision, set in italics for checking. Before submission, redefine as \newcommand{\changed}[1]{#1}.
-\newcommand{\changed}[1]{\textit{#1}}
-
 
 \usepackage[labelfont=bf,labelsep=space]{caption}
 \renewcommand{\figurename}{Fig.}
@@ -118,11 +113,11 @@ Jisun An: \url{https://scholar.google.com/citations?user=FYtw3zkAAAAJ}\\
 Yong-Yeol Ahn: \url{https://scholar.google.com/citations?user=US7OSNgAAAAJ}
 
 \begin{abstract} %{{{ abstract and keywords
-Beliefs shape how people reason, communicate, and behave. Rather than existing in isolation, they exhibit a rich correlational structure---some connected through logical dependencies, others through indirect associations or social processes. \changed{As large language models (LLMs) become ubiquitous, their ability to understand and reason about human beliefs has implications for privacy, personalized persuasion, and stereotyping.}
-Yet how LLMs capture \changed{the} interrelated landscape of beliefs remains unclear. \changed{When an LLM predicts} someone's beliefs, \changed{which} information \changed{matters} most---who they are (demographics), what else they believe (prior stances), or both? \changed{Using data from an online debate platform, we test how well off-the-shelf open-weight LLMs predict individuals' stances} under four conditions: no context, demographics only, prior \changed{stances} only, and both combined. \changed{Both types of information improve predictions, and combining them works best overall. Prior stances help most in identity-linked domains such as politics and religion, and less elsewhere. Demographics help about as much as prior stances in identity-linked domains but little elsewhere. In these other domains, no condition outperforms a majority-stance baseline, which predicts each user's more frequent stance. Thus, the models appear to benefit from the content of prior stances most in identity-linked domains, where demographics are also most useful.}
+Beliefs shape how people reason, communicate, and behave. Rather than existing in isolation, they exhibit a rich correlational structure---some connected through logical dependencies, others through indirect associations or social processes. As large language models (LLMs) become ubiquitous, their ability to understand and reason about human beliefs has implications for privacy, personalized persuasion, and stereotyping.
+Yet how LLMs capture the interrelated landscape of beliefs remains unclear. When an LLM predicts someone's beliefs, which information matters most---who they are (demographics), what else they believe (prior stances), or both? Using data from an online debate platform, we test how well off-the-shelf open-weight LLMs predict individuals' stances under four conditions: no context, demographics only, prior stances only, and both combined. Both types of information improve predictions, and combining them works best overall. Prior stances help most in identity-linked domains such as politics and religion, and less elsewhere. Demographics help about as much as prior stances in identity-linked domains but little elsewhere. In these other domains, no condition outperforms a majority-stance baseline, which predicts each user's more frequent stance. Thus, the models appear to benefit from the content of prior stances most in identity-linked domains, where demographics are also most useful.
 \end{abstract}
 
-\textbf{Keywords:} large language models; \changed{belief systems}; belief prediction; stance prediction; \changed{demographics; social identity}; machine behavior
+\textbf{Keywords:} large language models; belief systems; belief prediction; stance prediction; demographics; social identity; machine behavior
 \newpage
 \linespread{1.5}\selectfont
 %}}}
@@ -131,58 +126,58 @@ Yet how LLMs capture \changed{the} interrelated landscape of beliefs remains unc
 
 Beliefs shape how we interpret and navigate the world.
 Rather than existing in isolation, they are shaped by external experience, by others, and by their mutual interactions.
-These interrelations form complex networks---belief systems---that structure how we make sense of reality~\changed{\cite{converse1964nature, boutyline2017belief, WhatAreBeliefSystems}}.
-Within such networks, a shift in one belief can trigger changes in others, while a belief may resist external influence due to interlocking commitments\changed{~\cite{dalege2016toward}}.
+These interrelations form complex networks---belief systems---that structure how we make sense of reality~\cite{converse1964nature, boutyline2017belief, WhatAreBeliefSystems}.
+Within such networks, a shift in one belief can trigger changes in others, while a belief may resist external influence due to interlocking commitments~\cite{dalege2016toward}.
 Understanding this rich network structure is therefore critical to understanding human beliefs.
 
 While some beliefs are connected through logical necessity, other associations can emerge without any apparent connection.
-One's demographic background and upbringing, \changed{for example, provide experiences that lead toward similar sets of beliefs.}
-\changed{Associations between beliefs may also spread through social contagion~\cite{LiberalLattes, ObesitySpread,SocialStructureOfGangHomicide, AssociativeDiffusion}}.
+One's demographic background and upbringing, for example, provide experiences that lead toward similar sets of beliefs.
+Associations between beliefs may also spread through social contagion~\cite{LiberalLattes, ObesitySpread,SocialStructureOfGangHomicide, AssociativeDiffusion}.
 Once such associations emerge, however spurious they may be, they can be reinforced and hardened through social processes~\cite{OpinionCascadesAndUnpredictability}.
-\changed{These accounts suggest two routes to inferring what someone believes: from who they are, and from what else they are known to believe.}
+These accounts suggest two routes to inferring what someone believes: from who they are, and from what else they are known to believe.
 
 Despite these insights, systematically studying belief systems at scale remains challenging, primarily due to the lack of large-scale data on belief networks.
 Recent advances in large language models (LLMs) offer a new computational approach: because LLMs effectively capture psychological and social structures embedded in human-generated text~\cite{kozlowski2019geometry, GenerativeAIForSocialScience}, they may provide a window into how beliefs interrelate.
 Studies have used LLMs for related social inference tasks, such as simulating human behavior~\cite{OutOfOneMany, ReplaceHumanParticipants, aher2023usinglargelanguagemodels, horton2023largelanguagemodelssimulated} and predicting public opinion~\cite{chu2023languagemodelstrainedmedia, kim2024aiaugmentedsurveysleveraginglarge, evaluatingLLMsinGeneratingHCI, jiang2022communitylmprobingpartisanworldviews}.
-\changed{Recent work suggests that LLMs can use both routes for belief inference: conditioned on demographics, they reproduce the opinion patterns of demographic groups~\cite{santurkar2023opinionslanguagemodelsreflect, OutOfOneMany}, and given some of a person's stated opinions, they can predict the others~\cite{hwang2023aligning, ma2025can}.}
+Recent work suggests that LLMs can use both routes for belief inference: conditioned on demographics, they reproduce the opinion patterns of demographic groups~\cite{santurkar2023opinionslanguagemodelsreflect, OutOfOneMany}, and given some of a person's stated opinions, they can predict the others~\cite{hwang2023aligning, ma2025can}.
 However, these efforts largely center on specific sociopolitical domains, and existing benchmarks focus on stance detection or opinion prediction within narrow contexts~\cite{chu2023languagemodelstrainedmedia, kim2024aiaugmentedsurveysleveraginglarge, jiang2022communitylmprobingpartisanworldviews, ZeroShot}.
 
 A recent study introduced a method to fine-tune an LLM encoder to capture this correlational structure in a latent space~\cite{NeuralEmbedding}.
-\changed{As LLMs become increasingly embedded in society, however, we also need to understand the \emph{behavior} of off-the-shelf models~\cite{rahwan2019machine}: which route to inference they rely on, and in which domains.
+As LLMs become increasingly embedded in society, however, we also need to understand the \emph{behavior} of off-the-shelf models~\cite{rahwan2019machine}: which route to inference they rely on, and in which domains.
 Which route a model relies on matters in practice: a model that infers beliefs from demographics treats a person as a typical member of their group, which risks reproducing stereotypes~\cite{qi2024representationbiaspoliticalsample}.
 If beliefs in some domains are more closely tied to group identity than in others, a model's reliance on demographics and on prior stances should differ across domains, but prior work has examined mainly sociopolitical topics.
-Better predictions from prior stances also need not mean that a model uses the content of a person's beliefs, because models can score well by predicting typical answers rather than individual ones~\cite{ahn2026itemmean}.}
+Better predictions from prior stances also need not mean that a model uses the content of a person's beliefs, because models can score well by predicting typical answers rather than individual ones~\cite{ahn2026itemmean}.
 
 Here, we ask what helps LLMs predict human beliefs: demographic information (who someone is) or prior expressed stances (what else they believe)?
-\changed{Using a benchmark constructed from an online debate platform, we give nine open-weight LLMs no information, demographics, prior stances, or both, across 23 belief categories.
+Using a benchmark constructed from an online debate platform, we give nine open-weight LLMs no information, demographics, prior stances, or both, across 23 belief categories.
 In identity-linked domains such as politics and religion, both demographics and prior stances improve predictions, and combining them yields better results still.
 In other domains, such as sports and entertainment, prior stances help more than demographics, but no more than a majority-stance baseline that predicts each user's more frequent stance.
-Thus, the models appear to benefit from the content of prior stances most in identity-linked domains, where demographics are also most useful.}
+Thus, the models appear to benefit from the content of prior stances most in identity-linked domains, where demographics are also most useful.
 %}}}
 
 \section{Related Work}\label{sec:related work} %{{{
 
 A growing body of work uses LLMs as tools for social measurement, with applications ranging from simulating human behavior~\cite{OutOfOneMany, ReplaceHumanParticipants, aher2023usinglargelanguagemodels, horton2023largelanguagemodelssimulated} and predicting public opinion~\cite{chu2023languagemodelstrainedmedia, kim2024aiaugmentedsurveysleveraginglarge, evaluatingLLMsinGeneratingHCI, jiang2022communitylmprobingpartisanworldviews} to combating misinformation~\cite{CombattingMisinformationUsingLLMs} and improving personalized recommendations~\cite{lyu2024llmrecpersonalizedrecommendationprompting}.
-We build on this line of work but focus on \changed{which information LLMs use when they infer a person's beliefs, and whether this differs across belief domains.}
-Most prior studies in this area draw on established survey datasets, such as the General Social Survey\footnote{\href{https://gss.norc.org/}{\url{https://gss.norc.org/}} }\changed{,} American National Election Studies\footnote{\href{https://electionstudies.org/}{\url{https://electionstudies.org/}} }, \changed{or Pew Research Center's American Trends Panel~\cite{santurkar2023opinionslanguagemodelsreflect, hwang2023aligning, ma2025can}}, which focus on political and sociological beliefs.
-We leverage the Debate.org~\cite{DDO} (DDO) dataset, which spans diverse categories including religion, science, sports, and entertainment, allowing us to \changed{compare domains that differ in how closely they are tied to identity.}
+We build on this line of work but focus on which information LLMs use when they infer a person's beliefs, and whether this differs across belief domains.
+Most prior studies in this area draw on established survey datasets, such as the General Social Survey\footnote{\href{https://gss.norc.org/}{\url{https://gss.norc.org/}} }, American National Election Studies\footnote{\href{https://electionstudies.org/}{\url{https://electionstudies.org/}} }, or Pew Research Center's American Trends Panel~\cite{santurkar2023opinionslanguagemodelsreflect, hwang2023aligning, ma2025can}, which focus on political and sociological beliefs.
+We leverage the Debate.org~\cite{DDO} (DDO) dataset, which spans diverse categories including religion, science, sports, and entertainment, allowing us to compare domains that differ in how closely they are tied to identity.
 
 Many studies in this space rely on fine-tuning to achieve strong task performance.
-For example, \citeauthor{kim2024aiaugmentedsurveysleveraginglarge}~\cite{kim2024aiaugmentedsurveysleveraginglarge} \changed{train a prediction model on top of Alpaca-7B using General Social Survey data.}
+For example, \citeauthor{kim2024aiaugmentedsurveysleveraginglarge}~\cite{kim2024aiaugmentedsurveysleveraginglarge} train a prediction model on top of Alpaca-7B using General Social Survey data.
 Other approaches use embeddings from models like Sentence-BERT~\cite{Reimers2019Sentence} to represent belief interrelations~\cite{NeuralEmbedding}.
 However, fine-tuning requires task-specific data and may limit generalization, while also making it difficult to isolate what base models have learned from pretraining alone.
 
 A separate line of work examines zero-shot LLM performance on social reasoning and stance detection~\cite{ziems2024largelanguagemodelstransform, mu2024navigatingpromptcomplexityzeroshot, ZeroShot}.
-\changed{Other studies condition off-the-shelf models on demographics through the prompt.
+Other studies condition off-the-shelf models on demographics through the prompt.
 \citeauthor{OutOfOneMany}~\cite{OutOfOneMany} give GPT-3 first-person backstories built from survey respondents' demographics, and the model reproduces the response patterns of demographic groups.
-\citeauthor{santurkar2023opinionslanguagemodelsreflect}~\cite{santurkar2023opinionslanguagemodelsreflect} show that models' default opinions match some demographic groups better than others.}
+\citeauthor{santurkar2023opinionslanguagemodelsreflect}~\cite{santurkar2023opinionslanguagemodelsreflect} show that models' default opinions match some demographic groups better than others.
 
-\changed{Two studies are closest to ours.
+Two studies are closest to ours.
 \citeauthor{hwang2023aligning}~\cite{hwang2023aligning} prompt text-davinci-003 with a user's demographics, ideology, and other answers from the same Pew survey and find adding the most relevant past answers improves accuracy beyond demographics and ideology.
 \citeauthor{ma2025can}~\cite{ma2025can} show that GPT-4o can predict a person's attitudes from their responses to other attitude statements, even when the statements share little wording.
 Each study tests one model on Pew-derived survey items.
 Neither compares how useful each kind of information is across belief domains, or tests whether models draw on the content of a person's beliefs beyond the stance (``agree'' or ``disagree'') that person usually takes.
-We address both questions with nine off-the-shelf open-weight models across 23 categories of user-written debate propositions.}
+We address both questions with nine off-the-shelf open-weight models across 23 categories of user-written debate propositions.
 %}}}
 
 \section{Methodology}\label{sec:methodology} %{{{ 
@@ -229,18 +224,18 @@ We first filtered the dataset to exclude any users with fewer than five total be
 We then chronologically ordered each user's beliefs to reflect realistic prediction scenarios---using past beliefs to predict future ones.
 Next, we split the data into training and test subsets where every user appears in both:
 \begin{itemize}
-\item\textbf{Training Set:} Also referred to as ``context beliefs'' \changed{(each a stance on a proposition; we also call them the user's prior stances)}, these are the oldest 80\% of each user's belief statements, provided to the LLM as context during prediction in the relevant experiment settings (see \S\ref{subsec:task_definition}).
+\item\textbf{Training Set:} Also referred to as ``context beliefs'' (each a stance on a proposition; we also call them the user's prior stances), these are the oldest 80\% of each user's belief statements, provided to the LLM as context during prediction in the relevant experiment settings (see \S\ref{subsec:task_definition}).
 \item\textbf{Test Set:} Also referred to as ``test beliefs,'' these are the remaining 20\% of belief statements, used only for evaluation.
 For each test belief, the model predicts the user's stance based on varying input information (blind, demographics, context beliefs, or both).
 \end{itemize}
 
-To prevent data leakage, we remove any context belief whose cosine similarity with a test belief \changed{exceeds} 0.8, computed using Sentence-BERT embeddings \changed{(all-MiniLM-L6-v2)}~\cite{Reimers2019Sentence}.
+To prevent data leakage, we remove any context belief whose cosine similarity with a test belief exceeds 0.8, computed using Sentence-BERT embeddings (all-MiniLM-L6-v2)~\cite{Reimers2019Sentence}.
 Finally, we excluded users left with two or fewer context beliefs after this filtering.
 
 Table~\ref{tab:total_beliefs} shows the number of beliefs in each subset and the average number per user after pre-processing.
 Figure~\ref{fig:belief_distribution_combined} shows the cumulative distributions of beliefs per user.
 Both distributions exhibit heavy-tailed behavior, with a small number of users contributing a disproportionate share of belief statements.
-\changed{Figure~\ref{fig:f1_vs_num_context} shows how performance varies with the number of context beliefs.}
+Figure~\ref{fig:f1_vs_num_context} shows how performance varies with the number of context beliefs.
 
 \begin{table}[ht]
     \centering
@@ -275,8 +270,8 @@ Both distributions exhibit heavy-tailed behavior, with a small number of users c
 
 We frame belief prediction as binary classification: given background information about a user, predict their stance (agree/disagree) on a held-out proposition (i.e., a belief statement with the ``I agree/disagree'' prefix removed).
 To determine what context is required for accurate prediction, we employ an informational ablation framework, systematically varying the background information provided to the LLM across four conditions: (1) blind (no information about the user, so predictions reflect only population-level priors encoded in the LLM), (2) demographics only, (3) context beliefs only, and (4) both demographics and context beliefs.
-\changed{All four conditions share the same instruction and test proposition.
-Each condition adds only its own information to the blind prompt: the demographics condition adds the user's profile, the context beliefs condition adds the user's prior stances, and the combined condition adds both.}
+All four conditions share the same instruction and test proposition.
+Each condition adds only its own information to the blind prompt: the demographics condition adds the user's profile, the context beliefs condition adds the user's prior stances, and the combined condition adds both.
 We record results under each setting and compare performance across models and belief categories.
 
 \subsection{Models}
@@ -305,7 +300,7 @@ All models were run on an NVIDIA A100 80GB GPU using vLLM\footnote{\url{https://
         Qwen3:8b~\cite{qwen3}                          & \href{https://huggingface.co/Qwen/Qwen3-8B/tree/b968826d9c46dd6066d109eabc6255188de91218}{Qwen/Qwen3-8B}\\
         \bottomrule
     \end{tabular}
-    \caption{\changed{Evaluated models}}
+    \caption{Evaluated models}
     \label{tab:models}
 \end{table}
 
@@ -376,22 +371,22 @@ False
 
 \subsection{Evaluation}\label{subsec:evaluation}
 
-\changed{We score predictions with macro F1, the unweighted mean of the F1 scores for agreement and disagreement, so that both stances count equally.
-We aggregate the \numLLMs{} LLMs in two ways: the mean of the individual models' scores, which reflects typical model behavior, and a majority vote across models on each prediction, which gives a consensus measure.}
+We score predictions with macro F1, the unweighted mean of the F1 scores for agreement and disagreement, so that both stances count equally.
+We aggregate the \numLLMs{} LLMs in two ways: the mean of the individual models' scores, which reflects typical model behavior, and a majority vote across models on each prediction, which gives a consensus measure.
 
-\changed{We group the 23 belief categories into two domains.
+We group the 23 belief categories into two domains.
 Identity-linked domains are the categories whose debates mainly or often concern contested political, religious, or moral questions: Politics, Religion, Society, Philosophy, Economics, Science, Health, Education, and News.
-The remaining 14 categories form the other domains.}
+The remaining 14 categories form the other domains.
 
-\changed{To compare two conditions, we report the observed difference in macro F1 with a 95\% confidence interval from a paired bootstrap over users.
+To compare two conditions, we report the observed difference in macro F1 with a 95\% confidence interval from a paired bootstrap over users.
 On each of 10,000 resamples (with a fixed random seed), we draw users with replacement, keep all of a user's test beliefs together, and score both conditions on the same resampled users.
 For mean aggregation, we compute F1 for \emph{each} model on the resample and then average across models; for majority-vote aggregation, we compute F1 from the consensus predictions.
 The interval runs from the 2.5th to the 97.5th percentile of the resampled differences.
-We call a difference statistically significant when its interval excludes zero; we do not adjust for multiple comparisons.}
+We call a difference statistically significant when its interval excludes zero; we do not adjust for multiple comparisons.
 
-\changed{We also compare the LLMs with a majority-stance baseline, which predicts that a user takes on each test belief the stance they took on most of their context beliefs (ties go to disagree, the majority stance among all context beliefs).
+We also compare the LLMs with a majority-stance baseline, which predicts that a user takes on each test belief the stance they took on most of their context beliefs (ties go to disagree, the majority stance among all context beliefs).
 The baseline uses only how often a user agrees, not what the propositions say.
-A gain over it therefore shows that a user's usual stance alone cannot explain the models' performance.}
+A gain over it therefore shows that a user's usual stance alone cannot explain the models' performance.
 
 %}}}
 
@@ -399,11 +394,11 @@ A gain over it therefore shows that a user's usual stance alone cannot explain t
 
 Figures~\ref{fig:category_identity_linked} and~\ref{fig:category_other} show performance by belief category and input condition for identity-linked and other domains.
 These are organized for the mean across the \numLLMs{} LLMs (panel a; precise values in Table~\ref{tab:mean_category_f1_results}, \S\ref{sec:additional_results}) and for the majority vote (panel b; Table~\ref{tab:ensemble_category_f1_results}).
-\changed{Figure~\ref{fig:relative_condition_improvement} shows the difference in macro F1 between pairs of conditions for each category, with 95\% confidence intervals (\S\ref{subsec:evaluation}).}
-\changed{Under both aggregation methods, giving the models either demographics or context beliefs improves macro F1 over the blind condition (Table~\ref{tab:model_wise_results}).
+Figure~\ref{fig:relative_condition_improvement} shows the difference in macro F1 between pairs of conditions for each category, with 95\% confidence intervals (\S\ref{subsec:evaluation}).
+Under both aggregation methods, giving the models either demographics or context beliefs improves macro F1 over the blind condition (Table~\ref{tab:model_wise_results}).
 The ranking of conditions is the same under both methods: the combined condition generally performs best, followed by context beliefs, then demographics, with the blind condition near chance.
 Majority-vote aggregation yields higher macro F1 than mean aggregation in most categories.
-Where these gains arise, however, differs between identity-linked and other domains.}
+Where these gains arise, however, differs between identity-linked and other domains.
 
 
 \begin{figure}[!htbp]
@@ -420,44 +415,44 @@ Where these gains arise, however, differs between identity-linked and other doma
 \begin{figure}[!htbp]
     \centering
     \includegraphics{Figures/fig3_category_other.pdf}
-    \caption{Macro F1 by category and input condition for the counterpart of \changed{Figure}~\ref{fig:category_identity_linked}, the non-identity-linked domains.
+    \caption{Macro F1 by category and input condition for the counterpart of Figure~\ref{fig:category_identity_linked}, the non-identity-linked domains.
     (a) contains the mean of the \numLLMs{} LLMs and (b) their majority vote.}
     \label{fig:category_other}
 \end{figure}
 
-\changed{In identity-linked domains (Figure~\ref{fig:category_identity_linked}), demographics and context beliefs each produce large gains over the blind condition.
+In identity-linked domains (Figure~\ref{fig:category_identity_linked}), demographics and context beliefs each produce large gains over the blind condition.
 Pooled over these categories, demographics add 7.1 points for the mean of models and 9.0 points for the majority vote, and context beliefs add 6.8 and 10.0 points.
 The gain from demographics is statistically significant in 8 of the 9 categories under both aggregation methods (Figure~\ref{fig:relative_condition_improvement}a, d), and replacing demographics with context beliefs changes no category significantly for the mean of models and improves only one (Science) for the majority vote (Figure~\ref{fig:relative_condition_improvement}b, e).
 Adding context beliefs to demographics adds more still, but comparatively little.
 Averaged across these categories, the combined condition exceeds demographics alone by 1.1 points for the mean of models and 1.9 points for the majority vote.
-Religion is predicted most accurately of all categories under both aggregation methods.}
+Religion is predicted most accurately of all categories under both aggregation methods.
 
-\changed{In the other domains (Figure~\ref{fig:category_other}), however, demographics help little: their gain over the blind condition is significant only for People, and only for the mean of models (Figure~\ref{fig:relative_condition_improvement}a, d).
+In the other domains (Figure~\ref{fig:category_other}), however, demographics help little: their gain over the blind condition is significant only for People, and only for the mean of models (Figure~\ref{fig:relative_condition_improvement}a, d).
 In several categories (e.g., Entertainment, Funny, Music, and Places/Travel), demographics even score below the blind condition.
 Most of the gain in these domains comes from context beliefs, which significantly outperform demographics in 9 of the 14 categories for the mean of models and 4 for the majority vote (Figure~\ref{fig:relative_condition_improvement}b, e).
-Averaged across these categories, the combined condition exceeds demographics alone by 4.0 points for the mean and 5.1 points for the majority vote.}
+Averaged across these categories, the combined condition exceeds demographics alone by 4.0 points for the mean and 5.1 points for the majority vote.
 
-\changed{Adding demographics to context beliefs (Figure~\ref{fig:relative_condition_improvement}c, f) yields small but statistically significant gains in 6 of the 9 identity-linked categories for the mean of models and 3 for the majority vote (Politics, Religion, and Society under both).
+Adding demographics to context beliefs (Figure~\ref{fig:relative_condition_improvement}c, f) yields small but statistically significant gains in 6 of the 9 identity-linked categories for the mean of models and 3 for the majority vote (Politics, Religion, and Society under both).
 In the other domains, no category shows a significant gain, and in several (e.g., Technology, Arts, and TV) the combined condition scores below context beliefs alone.
-Demographics therefore carry information beyond a user's prior stances primarily in identity-linked domains.}
+Demographics therefore carry information beyond a user's prior stances primarily in identity-linked domains.
 
 \begin{figure}[!htbp]
     \centering
     \includegraphics{Figures/fig4_condition_gains.pdf}
-    \caption{\changed{Difference in macro F1 (percentage points) between experimental conditions.} Columns compare gains from (a, d) adding demographics to the blind \changed{condition}; (b, e) using context beliefs in place of demographics; and (c, f) \changed{adding demographics to context beliefs}. The top row shows the mean of the \numLLMs{} LLMs and the bottom row their majority vote. Points show the observed difference in macro F1; error bars indicate 95\% confidence intervals from a paired bootstrap that resamples users (10,000 resamples).
+    \caption{Difference in macro F1 (percentage points) between experimental conditions. Columns compare gains from (a, d) adding demographics to the blind condition; (b, e) using context beliefs in place of demographics; and (c, f) adding demographics to context beliefs. The top row shows the mean of the \numLLMs{} LLMs and the bottom row their majority vote. Points show the observed difference in macro F1; error bars indicate 95\% confidence intervals from a paired bootstrap that resamples users (10,000 resamples).
     Statistical significance is indicated by black markers, whereas non-significant estimates are depicted in gray.
     Identity-linked domains (top, as in Figure~\ref{fig:category_identity_linked}) are separated from the other domains by a horizontal line; within each group, categories are ordered by number of test beliefs}
     \label{fig:relative_condition_improvement}
 \end{figure}
 
-\changed{Table~\ref{tab:baseline_comparison} (\S\ref{sec:additional_results}) compares the LLMs with the majority-stance baseline (\S\ref{subsec:evaluation}).
+Table~\ref{tab:baseline_comparison} (\S\ref{sec:additional_results}) compares the LLMs with the majority-stance baseline (\S\ref{subsec:evaluation}).
 Pooled over identity-linked domains, the better of the two conditions with context beliefs exceeds this baseline by 4.6 points for the mean of models (95\% CI [2.9, 6.3]) and 9.1 points for the majority vote ([7.4, 10.9]).
 Context beliefs alone, without demographics, also exceed the baseline in these domains (2.8 points [1.2, 4.4] and 7.6 points [6.0, 9.2]).
 Pooled over the other domains, neither difference is statistically significant ($-$1.1 [$-$2.6, 0.3] and 1.2 [$-$0.5, 3.0]).
-In Sports and Entertainment, where context beliefs give the clearest gains over demographics, the baseline does as well as the LLMs.}
+In Sports and Entertainment, where context beliefs give the clearest gains over demographics, the baseline does as well as the LLMs.
 
 Table~\ref{tab:model_wise_results} shows individual model performance across input conditions.
-\changed{For the mean of the nine models, pooled across categories,} demographics improve macro F1 over the blind \changed{condition} by \changed{5.5} percentage points, context beliefs by \changed{6.0} points, and the combined condition by \changed{7.3} points.
+For the mean of the nine models, pooled across categories, demographics improve macro F1 over the blind condition by 5.5 percentage points, context beliefs by 6.0 points, and the combined condition by 7.3 points.
 
 \begin{table}[!htbp]
     \centering
@@ -488,7 +483,7 @@ Table~\ref{tab:model_wise_results} shows individual model performance across inp
 
 The combined condition yields the highest macro F1 for 8 of 9 models; DeepSeek R1 Distill Qwen-7B is the exception, peaking under demographics alone.
 Improvements from blind to best condition range from +2.5 to +11.0 percentage points (median: +8.2).
-Context beliefs outperform demographics in 6 of 9 models\changed{, but pooled across categories the difference is small and not statistically significant for the mean of models (0.5 points, 95\% CI [$-$0.1, 1.2]); which source is more informative depends on the domain.}
+Context beliefs outperform demographics in 6 of 9 models, but pooled across categories the difference is small and not statistically significant for the mean of models (0.5 points, 95\% CI [$-$0.1, 1.2]); which source is more informative depends on the domain.
 Phi-4 achieves the highest overall score (63.5\%) in the combined condition.
 
 Overall, LLMs can leverage both demographics and context beliefs to improve belief prediction, but performance varies considerably across categories and models.
@@ -497,66 +492,66 @@ Overall, LLMs can leverage both demographics and context beliefs to improve beli
 
 \section{Discussion}\label{sec:discussion} %{{{
 
-Our results show that both demographic attributes and \changed{prior stances} tend to improve predictions over the blind \changed{condition}, and combining them yields the best performance \changed{overall and in most identity-linked categories}.
-\changed{However, where these gains come from differs by domain. In identity-linked domains, demographics and context beliefs improve predictions by similar amounts, and combining them adds a small but statistically significant gain. In the other domains, the gain comes mainly from context beliefs, and adding demographics gives no statistically significant gain beyond them.} In several cases, adding a second information source actually degrades performance relative to using one source, \changed{suggesting that the relationship between input richness and predictive accuracy is not monotonic}.
-From a machine behavior perspective~\cite{rahwan2019machine}, \changed{these results indicate} that LLMs can leverage contextual cues to personalize inferences beyond broad population tendencies, yet even under the richest conditions, absolute accuracy remains moderate.
+Our results show that both demographic attributes and prior stances tend to improve predictions over the blind condition, and combining them yields the best performance overall and in most identity-linked categories.
+However, where these gains come from differs by domain. In identity-linked domains, demographics and context beliefs improve predictions by similar amounts, and combining them adds a small but statistically significant gain. In the other domains, the gain comes mainly from context beliefs, and adding demographics gives no statistically significant gain beyond them. In several cases, adding a second information source actually degrades performance relative to using one source, suggesting that the relationship between input richness and predictive accuracy is not monotonic.
+From a machine behavior perspective~\cite{rahwan2019machine}, these results indicate that LLMs can leverage contextual cues to personalize inferences beyond broad population tendencies, yet even under the richest conditions, absolute accuracy remains moderate.
 
-\changed{Demographics and prior stances correspond to the two routes to inferring what someone believes: from who they are, and from what else they are known to believe.}
-Demographic attributes provide high-level social priors---statistical regularities about how people with similar backgrounds tend to \changed{stand on} different issues.
-\changed{Prior stances}, by contrast, offer direct evidence of a user's expressed attitudes and worldview, anchoring predictions in individual-level patterns rather than group-level tendencies.
-\changed{In identity-linked domains, where the models gain from both routes, demographics may give the models a group-level starting point, and prior stances then refine it.
-In the other domains, demographics give the models little to start from, so prior stances supply most of the gain.}
+Demographics and prior stances correspond to the two routes to inferring what someone believes: from who they are, and from what else they are known to believe.
+Demographic attributes provide high-level social priors---statistical regularities about how people with similar backgrounds tend to stand on different issues.
+Prior stances, by contrast, offer direct evidence of a user's expressed attitudes and worldview, anchoring predictions in individual-level patterns rather than group-level tendencies.
+In identity-linked domains, where the models gain from both routes, demographics may give the models a group-level starting point, and prior stances then refine it.
+In the other domains, demographics give the models little to start from, so prior stances supply most of the gain.
 
-The variation in \changed{performance} across belief domains offers further insight into how LLMs capture the structure of human belief systems.
-\changed{Identity-linked categories such as Religion, Politics, and Philosophy achieve among the highest scores and the largest gains from demographic information,} \changed{possibly} because these domains are highly salient, composed of sets of coherent beliefs, and tightly coupled with demographics and social identity.
-This pattern aligns with the idea of coherent belief systems\changed{~\cite{converse1964nature, boutyline2017belief}}: some belief domains form densely interconnected networks of mutually reinforcing ideas, while others remain loosely organized.
-These results suggest that LLMs may be sensitive to this theoretical structure, performing best where beliefs are internally coherent, and struggling more where \changed{beliefs are loosely connected}.
+The variation in performance across belief domains offers further insight into how LLMs capture the structure of human belief systems.
+Identity-linked categories such as Religion, Politics, and Philosophy achieve among the highest scores and the largest gains from demographic information, possibly because these domains are highly salient, composed of sets of coherent beliefs, and tightly coupled with demographics and social identity.
+This pattern aligns with the idea of coherent belief systems~\cite{converse1964nature, boutyline2017belief}: some belief domains form densely interconnected networks of mutually reinforcing ideas, while others remain loosely organized.
+These results suggest that LLMs may be sensitive to this theoretical structure, performing best where beliefs are internally coherent, and struggling more where beliefs are loosely connected.
 Training data composition may amplify these effects, as highly polarized domains tend to produce sharper linguistic contrasts between positions in the text corpora from which models learn.
-\changed{Not every identity-linked category fits this pattern, however: Education and News score near the bottom.}
+Not every identity-linked category fits this pattern, however: Education and News score near the bottom.
 
-\changed{Outside identity-linked domains, the pattern differs.
+Outside identity-linked domains, the pattern differs.
 In Sports and Entertainment, for example, demographics add little, but prior stances help.
 These gains need not come from the content of users' prior stances, though.
 The majority-stance baseline uses only how often a user agrees, and the LLMs do not outperform it in either category or across the other domains as a group (Table~\ref{tab:baseline_comparison}).
 The LLMs exceed this baseline mainly in identity-linked domains, which is consistent with the view that stances in these domains are more interconnected, so a user's stance on one proposition carries information about their stance on a related one.
-Group identity may explain both results: it makes demographics informative, and it ties a person's stances to one another, so both routes work best in the same domains.}
+Group identity may explain both results: it makes demographics informative, and it ties a person's stances to one another, so both routes work best in the same domains.
 
-\changed{The models also differ from one another.}
-Aggregating predictions via majority vote \changed{outperforms averaging individual model scores in most categories and conditions}, suggesting that different models make partially complementary errors.
-This complementarity \changed{may stem} from differences in architecture, training corpora, and alignment procedures, which lead each model to weight demographic and contextual cues differently.
+The models also differ from one another.
+Aggregating predictions via majority vote outperforms averaging individual model scores in most categories and conditions, suggesting that different models make partially complementary errors.
+This complementarity may stem from differences in architecture, training corpora, and alignment procedures, which lead each model to weight demographic and contextual cues differently.
 
-The moderate overall accuracy highlights inherent limits \changed{of} inference-time belief prediction.
+The moderate overall accuracy highlights inherent limits of inference-time belief prediction.
 Some of this ceiling reflects noise in the task itself: users' recorded stances may not always reflect their true beliefs, and prior statements are not guaranteed to be consistent with or even relevant to the test proposition.
 Additionally, as the dataset spans October 2007 to September 2018, the interrelations captured may not accurately reflect contemporary belief structures.
 LLMs thus face both information sparsity and the inconsistency of human reasoning---fundamental challenges that no amount of context can fully resolve.
 Model biases further constrain performance: pretrained LLMs absorb the demographic and ideological skews of their training corpora, which can privilege majority viewpoints and produce systematic errors for underrepresented groups.
-\changed{Our results may also be specific to the models we test, which range from 3B to 14B parameters.
-Larger models may weigh demographics and prior stances differently.}
-\changed{The sample also limits how far the results generalize.
+Our results may also be specific to the models we test, which range from 3B to 14B parameters.
+Larger models may weigh demographics and prior stances differently.
+The sample also limits how far the results generalize.
 Among users who report each attribute, most are male (82\%), White (73\%), and based in the United States (82\%), and 73\% of all users are 18 to 34 years old (Table~\ref{tab:sample_composition}).
 Many users also leave attributes blank, such as country (60\%) and income (75\%), which limits what the demographics condition can provide.
-Because most users share the same gender, race, and country, demographics may tell the models less about each user than they would in a broader population, so our results may understate how much demographics help.}
-\changed{Finally, without} a human baseline, it remains unclear whether these models underperform, match, or even exceed human ability to predict others' beliefs from similar information---a question that future work involving human experiments or surveys could address.
+Because most users share the same gender, race, and country, demographics may tell the models less about each user than they would in a broader population, so our results may understate how much demographics help.
+Finally, without a human baseline, it remains unclear whether these models underperform, match, or even exceed human ability to predict others' beliefs from similar information---a question that future work involving human experiments or surveys could address.
 
-\changed{Our design also limits what the results can show about belief networks.
+Our design also limits what the results can show about belief networks.
 The comparison between demographics and prior stances shows which information helps the models, not how the models use it.
 Our results are therefore consistent with the use of belief interrelations, but they do not prove it.
 In the other domains, the LLMs do not outperform the majority-stance baseline, but this does not mean they ignore the content of prior stances: that content could mislead them as often as it helps.
-Finally, we do not measure how interconnected the beliefs in each domain are, so the link between identity-linked domains and belief coherence remains an interpretation.}
+Finally, we do not measure how interconnected the beliefs in each domain are, so the link between identity-linked domains and belief coherence remains an interpretation.
 
-\changed{Future work could extend this framework to frontier closed-source models, test datasets from other time periods and populations, identify which demographic or belief features carry the most predictive weight, and ask models to report a confidence score with each prediction.
+Future work could extend this framework to frontier closed-source models, test datasets from other time periods and populations, identify which demographic or belief features carry the most predictive weight, and ask models to report a confidence score with each prediction.
 Two designs could test belief networks more directly.
 The first would compare model performance with a measure of how interconnected each domain's beliefs are.
 The second would replace the propositions in a user's prior stances with unrelated ones but keep the user's agree and disagree labels.
-If the models score as well with unrelated propositions, they rely on how often the user agrees, not on what the user believes.}
+If the models score as well with unrelated propositions, they rely on how often the user agrees, not on what the user believes.
 Research should also investigate the directionality of belief inference by determining which categories hold the most predictive leverage and identifying asymmetries, such as whether religious beliefs predict political beliefs better than the reverse.
-Examining cross-domain reasoning---how models use beliefs in one area to predict attitudes in another---could further reveal whether such patterns reflect \changed{an understanding of how beliefs relate or only} surface correlations.
+Examining cross-domain reasoning---how models use beliefs in one area to predict attitudes in another---could further reveal whether such patterns reflect an understanding of how beliefs relate or only surface correlations.
 
 These capabilities and limitations of LLMs carry broader implications.
-The ability to infer attitudes from limited cues offers potential value for understanding both model behavior and aspects of human belief systems, but it also raises concerns about privacy, consent, and fairness\changed{, because the models' errors may fall most heavily on underrepresented groups}.
+The ability to infer attitudes from limited cues offers potential value for understanding both model behavior and aspects of human belief systems, but it also raises concerns about privacy, consent, and fairness, because the models' errors may fall most heavily on underrepresented groups.
 Given the moderate and variable accuracy we observe, applications of belief prediction must be approached with caution: overconfident inferences risk misrepresenting individuals and reinforcing stereotypes.
-\changed{This risk is greatest in identity-linked domains.
-There, demographics help the models about as much as a person's own stances, so a model could predict well while treating each person as a typical member of their group~\cite{qi2024representationbiaspoliticalsample}.}
+This risk is greatest in identity-linked domains.
+There, demographics help the models about as much as a person's own stances, so a model could predict well while treating each person as a typical member of their group~\cite{qi2024representationbiaspoliticalsample}.
 Responsible deployment requires transparency about uncertainty, clear constraints on use, and careful evaluation of how demographic information shapes model outputs.
 Ultimately, belief prediction serves as both a diagnostic tool for characterizing LLM behavior and a testbed for probing how well these models internalize and reproduce patterns of social reasoning.
 

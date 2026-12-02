@@ -111,3 +111,6 @@ results/test_batches
 .snakemake
 # uv virtual environment
 .venv/
+
+# latexdiff output (make diff)
+paper/current/main_diff.*
