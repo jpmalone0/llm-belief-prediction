@@ -507,8 +507,9 @@ The variation in accuracy across belief domains offers further insight into how 
 This pattern aligns with the idea of coherent belief systems: some belief domains form densely interconnected networks of mutually reinforcing, coherently interlocked ideas, while others remain loosely organized.
 These results suggest that LLMs may be sensitive to this theoretical structure, performing best where beliefs are internally coherent, and struggling more where the associations and coherency among beliefs are not so strong.
 Training data composition may amplify these effects, as highly polarized domains tend to produce sharper linguistic contrasts between positions in the text corpora from which models learn.
-However, this reliance on demographics is not uniform: for Sports and Entertainment, demographics add little but \changed{prior stances} help\changed{.
-These gains need not reflect what users believe, because a majority-stance baseline, which uses only how often a user agrees, does as well as the LLMs in both categories and across the other domains as a group (Table~\ref{tab:baseline_comparison}).
+
+However, this reliance on demographics is not uniform: for Sports and Entertainment, demographics add little but \changed{prior stances} help\changed{.}
+\changed{These gains need not reflect what users believe, because a majority-stance baseline, which uses only how often a user agrees, does as well as the LLMs in both categories and across the other domains as a group (Table~\ref{tab:baseline_comparison}).
 The LLMs exceed this baseline mainly in identity-linked domains, which is consistent with the view that stances in these domains are more interconnected, so a user's stance on one proposition carries information about their stance on a related one.}
 
 Performance also varies across models in ways that reveal something about how they encode social information.
@@ -520,9 +521,14 @@ Some of this ceiling reflects noise in the task itself: users' recorded stances 
 Additionally, as the dataset spans October 2007 to September 2018, the interrelations captured may not accurately reflect contemporary belief structures.
 LLMs thus face both information sparsity and the genuine inconsistency of human reasoning---fundamental challenges that no amount of context can fully resolve.
 Model biases further constrain performance: pretrained LLMs absorb the demographic and ideological skews of their training corpora, which can privilege majority viewpoints and produce systematic errors for underrepresented groups.
-
 Without a human baseline, however, it remains unclear whether these models underperform, match, or even exceed human ability to predict others' beliefs from similar information---a question that future work involving human experiments or surveys could address.
+
+\revtodo{New paragraph: limitations of what the design can show.}
+
+Future work should extend this framework to state-of-the-art LLMs and establish human baselines to clarify how current models compare to human social reasoning.
 Future research could also evaluate frontier closed-source models, explore datasets from different time periods and populations to assess generalizability, and investigate which specific demographic or belief features carry the most predictive weight.
+Research should also investigate the directionality of belief inference by determining which categories hold the most predictive leverage and identifying asymmetries, such as whether religious beliefs predict political beliefs better than the reverse.
+Examining cross-domain reasoning---how models use beliefs in one area to predict attitudes in another---could further reveal whether such patterns reflect genuine social understanding or surface correlations.
 
 These capabilities and limitations of LLMs carry broader implications.
 The ability to infer attitudes from limited cues offers potential value for understanding both model behavior and aspects of human belief systems, but it also raises concerns about privacy, consent, and fairness.
@@ -530,9 +536,6 @@ Given the moderate and variable accuracy we observe, applications of belief pred
 Responsible deployment requires transparency about uncertainty, clear constraints on use, and careful evaluation of how demographic information shapes model outputs.
 Ultimately, belief prediction serves as both a diagnostic tool for characterizing LLM behavior and a testbed for probing how well these models internalize and reproduce patterns of social reasoning.
 
-Future work should extend this framework to state-of-the-art LLMs and establish human baselines to clarify how current models compare to human social reasoning.
-Research should also investigate the directionality of belief inference by determining which categories hold the most predictive leverage and identifying asymmetries, such as whether religious beliefs predict political beliefs better than the reverse.
-Examining cross-domain reasoning---how models use beliefs in one area to predict attitudes in another---could further reveal whether such patterns reflect genuine social understanding or surface correlations.
 
 %}}}
 
