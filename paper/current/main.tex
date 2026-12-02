@@ -532,7 +532,8 @@ LLMs thus face both information sparsity and the inconsistency of human reasonin
 Model biases further constrain performance: pretrained LLMs absorb the demographic and ideological skews of their training corpora, which can privilege majority viewpoints and produce systematic errors for underrepresented groups.
 \changed{The sample also limits how far the results generalize.
 Among users who report each attribute, most are male (82\%), White (73\%), and based in the United States (82\%), and 73\% of all users are 18 to 34 years old (Table~\ref{tab:sample_composition}).
-Many users also leave attributes blank, such as country (60\%) and income (75\%), which limits what the demographics condition can provide.}
+Many users also leave attributes blank, such as country (60\%) and income (75\%), which limits what the demographics condition can provide.
+Because most users share the same gender, race, and country, demographics may tell the models less about each user than they would in a broader population, so our results may understate how much demographics help.}
 \changed{Finally, without} a human baseline, it remains unclear whether these models underperform, match, or even exceed human ability to predict others' beliefs from similar information---a question that future work involving human experiments or surveys could address.
 
 \changed{Our design also limits what the results can show about belief networks.
