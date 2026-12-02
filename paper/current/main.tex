@@ -494,45 +494,60 @@ Overall, LLMs can leverage both demographics and context beliefs to improve beli
 
 \section{Discussion}\label{sec:discussion} %{{{
 
-Our results show that both demographic attributes and \changed{prior stances} tend to improve predictions over the blind baseline, and combining them yields the best performance in most---but not all---belief categories.
-\changed{However, where these gains come from differs by domain. In identity-linked domains, demographics and context beliefs improve predictions by similar amounts, and combining them adds a small but statistically significant gain; in the other domains, the gain comes mainly from context beliefs, and adding demographics gives no statistically significant gain beyond them.} In several cases, adding a second information source actually degrades performance relative to using one source, suggesting that the relationship between input richness and predictive accuracy is not monotonic.
-From a machine behavior perspective~\cite{rahwan2019machine}, this pattern indicates that LLMs can leverage contextual cues to personalize inferences beyond broad population tendencies, yet even under the richest conditions, absolute accuracy remains moderate.
+Our results show that both demographic attributes and \changed{prior stances} tend to improve predictions over the blind \changed{condition}, and combining them yields the best performance \changed{overall and in most identity-linked categories}.
+\changed{However, where these gains come from differs by domain. In identity-linked domains, demographics and context beliefs improve predictions by similar amounts, and combining them adds a small but statistically significant gain. In the other domains, the gain comes mainly from context beliefs, and adding demographics gives no statistically significant gain beyond them.} In several cases, adding a second information source actually degrades performance relative to using one source, \changed{suggesting that the relationship between input richness and predictive accuracy is not monotonic}.
+From a machine behavior perspective~\cite{rahwan2019machine}, \changed{these results indicate} that LLMs can leverage contextual cues to personalize inferences beyond broad population tendencies, yet even under the richest conditions, absolute accuracy remains moderate.
 
-Demographic attributes provide high-level social priors---statistical regularities about how people with similar backgrounds tend to reason about different issues.
-Prior belief statements, by contrast, offer direct evidence of a user's expressed attitudes and worldview, anchoring predictions in individual-level patterns rather than group-level tendencies.
-When combined, we expect that demographics establish a population baseline that context beliefs refine. However, the magnitude and characteristics of this gain varies considerably across belief domains and are not linear. 
+\changed{Demographics and prior stances correspond to the two routes to inferring what someone believes: from who they are, and from what else they are known to believe.}
+Demographic attributes provide high-level social priors---statistical regularities about how people with similar backgrounds tend to \changed{stand on} different issues.
+\changed{Prior stances}, by contrast, offer direct evidence of a user's expressed attitudes and worldview, anchoring predictions in individual-level patterns rather than group-level tendencies.
+\changed{In identity-linked domains, where the models gain from both routes, demographics may give the models a group-level starting point, and prior stances then refine it.
+In the other domains, demographics give the models little to start from, so prior stances supply most of the gain.}
 
-The variation in accuracy across belief domains offers further insight into how LLMs capture the structure of human belief systems.
-\changed{Identity-linked categories such as Religion, Politics, and Philosophy achieve among the highest accuracy and the largest gains from demographic information,} likely because these domains are highly salient, composed of sets of coherent beliefs, and tightly coupled with demographics and social identity.
-This pattern aligns with the idea of coherent belief systems: some belief domains form densely interconnected networks of mutually reinforcing, coherently interlocked ideas, while others remain loosely organized.
-These results suggest that LLMs may be sensitive to this theoretical structure, performing best where beliefs are internally coherent, and struggling more where the associations and coherency among beliefs are not so strong.
+The variation in \changed{performance} across belief domains offers further insight into how LLMs capture the structure of human belief systems.
+\changed{Identity-linked categories such as Religion, Politics, and Philosophy achieve among the highest scores and the largest gains from demographic information,} \changed{possibly} because these domains are highly salient, composed of sets of coherent beliefs, and tightly coupled with demographics and social identity.
+This pattern aligns with the idea of coherent belief systems\changed{~\cite{converse1964nature, boutyline2017belief}}: some belief domains form densely interconnected networks of mutually reinforcing ideas, while others remain loosely organized.
+These results suggest that LLMs may be sensitive to this theoretical structure, performing best where beliefs are internally coherent, and struggling more where \changed{beliefs are loosely connected}.
 Training data composition may amplify these effects, as highly polarized domains tend to produce sharper linguistic contrasts between positions in the text corpora from which models learn.
+\changed{Not every identity-linked category fits this pattern, however: Education and News score near the bottom.}
 
-However, this reliance on demographics is not uniform: for Sports and Entertainment, demographics add little but \changed{prior stances} help\changed{.}
-\changed{These gains need not reflect what users believe, because a majority-stance baseline, which uses only how often a user agrees, does as well as the LLMs in both categories and across the other domains as a group (Table~\ref{tab:baseline_comparison}).
-The LLMs exceed this baseline mainly in identity-linked domains, which is consistent with the view that stances in these domains are more interconnected, so a user's stance on one proposition carries information about their stance on a related one.}
+\changed{Outside identity-linked domains, the pattern differs.
+In Sports and Entertainment, for example, demographics add little, but prior stances help.
+These gains need not come from the content of users' prior stances, though.
+The majority-stance baseline uses only how often a user agrees, and the LLMs do not outperform it in either category or across the other domains as a group (Table~\ref{tab:baseline_comparison}).
+The LLMs exceed this baseline mainly in identity-linked domains, which is consistent with the view that stances in these domains are more interconnected, so a user's stance on one proposition carries information about their stance on a related one.
+Group identity may explain both results: it makes demographics informative, and it ties a person's stances to one another, so both routes work best in the same domains.}
 
-Performance also varies across models in ways that reveal something about how they encode social information.
-Aggregating predictions via majority vote consistently outperforms averaging individual model scores, suggesting that different models make partially complementary errors.
-This complementarity likely stems from differences in architecture, training corpora, and alignment procedures, which lead each model to weight demographic and contextual cues differently.
+\changed{The models also differ from one another.}
+Aggregating predictions via majority vote \changed{outperforms averaging individual model scores in most categories and conditions}, suggesting that different models make partially complementary errors.
+This complementarity \changed{may stem} from differences in architecture, training corpora, and alignment procedures, which lead each model to weight demographic and contextual cues differently.
 
-The moderate overall accuracy highlights inherent limits inference-time belief prediction.
+The moderate overall accuracy highlights inherent limits \changed{of} inference-time belief prediction.
 Some of this ceiling reflects noise in the task itself: users' recorded stances may not always reflect their true beliefs, and prior statements are not guaranteed to be consistent with or even relevant to the test proposition.
 Additionally, as the dataset spans October 2007 to September 2018, the interrelations captured may not accurately reflect contemporary belief structures.
-LLMs thus face both information sparsity and the genuine inconsistency of human reasoning---fundamental challenges that no amount of context can fully resolve.
+LLMs thus face both information sparsity and the inconsistency of human reasoning---fundamental challenges that no amount of context can fully resolve.
 Model biases further constrain performance: pretrained LLMs absorb the demographic and ideological skews of their training corpora, which can privilege majority viewpoints and produce systematic errors for underrepresented groups.
-Without a human baseline, however, it remains unclear whether these models underperform, match, or even exceed human ability to predict others' beliefs from similar information---a question that future work involving human experiments or surveys could address.
+\changed{The sample also limits how far the results generalize.
+Among users who report each attribute, most are male (82\%), White (73\%), and based in the United States (82\%), and 73\% of all users are 18 to 34 years old (Table~\ref{tab:sample_composition}).
+Many users also leave attributes blank, such as country (60\%) and income (75\%), which limits what the demographics condition can provide.}
+\changed{Finally, without} a human baseline, it remains unclear whether these models underperform, match, or even exceed human ability to predict others' beliefs from similar information---a question that future work involving human experiments or surveys could address.
 
-\revtodo{New paragraph: limitations of what the design can show.}
+\changed{Our design also limits what the results can show about belief networks.
+The comparison between demographics and prior stances shows which information helps the models, not how the models use it.
+Our results are therefore consistent with the use of belief interrelations, but they do not prove it.
+In the other domains, the LLMs do not outperform the majority-stance baseline, but this does not mean they ignore the content of prior stances: that content could mislead them as often as it helps.
+Finally, we do not measure how interconnected the beliefs in each domain are, so the link between identity-linked domains and belief coherence remains an interpretation.}
 
-Future work should extend this framework to state-of-the-art LLMs and establish human baselines to clarify how current models compare to human social reasoning.
-Future research could also evaluate frontier closed-source models, explore datasets from different time periods and populations to assess generalizability, and investigate which specific demographic or belief features carry the most predictive weight.
+\changed{Future work could extend this framework to frontier closed-source models, test datasets from other time periods and populations, and identify which demographic or belief features carry the most predictive weight.
+Two designs could test belief networks more directly: comparing model performance with a measure of how interconnected each domain's beliefs are, and giving models prior stances on unrelated propositions while keeping how often the user agrees.}
 Research should also investigate the directionality of belief inference by determining which categories hold the most predictive leverage and identifying asymmetries, such as whether religious beliefs predict political beliefs better than the reverse.
 Examining cross-domain reasoning---how models use beliefs in one area to predict attitudes in another---could further reveal whether such patterns reflect genuine social understanding or surface correlations.
 
 These capabilities and limitations of LLMs carry broader implications.
 The ability to infer attitudes from limited cues offers potential value for understanding both model behavior and aspects of human belief systems, but it also raises concerns about privacy, consent, and fairness.
 Given the moderate and variable accuracy we observe, applications of belief prediction must be approached with caution: overconfident inferences risk misrepresenting individuals and reinforcing stereotypes.
+\changed{This risk is greatest in identity-linked domains.
+There, demographics help the models about as much as a person's own stances, so a model could predict well while treating each person as a typical member of their group~\cite{qi2024representationbiaspoliticalsample}.}
 Responsible deployment requires transparency about uncertainty, clear constraints on use, and careful evaluation of how demographic information shapes model outputs.
 Ultimately, belief prediction serves as both a diagnostic tool for characterizing LLM behavior and a testbed for probing how well these models internalize and reproduce patterns of social reasoning.
 
