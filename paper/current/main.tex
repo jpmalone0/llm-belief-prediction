@@ -389,7 +389,7 @@ For mean aggregation, we compute F1 for \emph{each} model on the resample and th
 The interval runs from the 2.5th to the 97.5th percentile of the resampled differences.
 We call a difference statistically significant when its interval excludes zero; we do not adjust for multiple comparisons.}
 
-\changed{We also compare the LLMs with a majority-stance baseline, which predicts that a user takes on each test belief the stance they took on most of their context beliefs (ties go to the overall majority class).
+\changed{We also compare the LLMs with a majority-stance baseline, which predicts that a user takes on each test belief the stance they took on most of their context beliefs (ties go to disagree, the majority stance among all context beliefs).
 The baseline uses only how often a user agrees, not what the propositions say.
 A gain over it therefore shows that a user's usual stance alone cannot explain the models' performance.}
 
