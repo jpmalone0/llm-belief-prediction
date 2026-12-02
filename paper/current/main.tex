@@ -163,17 +163,26 @@ The models thus appear to use what a person believes mainly in the domains where
 \section{Related Work}\label{sec:related work} %{{{
 
 A growing body of work uses LLMs as tools for social measurement, with applications ranging from simulating human behavior~\cite{OutOfOneMany, ReplaceHumanParticipants, aher2023usinglargelanguagemodels, horton2023largelanguagemodelssimulated} and predicting public opinion~\cite{chu2023languagemodelstrainedmedia, kim2024aiaugmentedsurveysleveraginglarge, evaluatingLLMsinGeneratingHCI, jiang2022communitylmprobingpartisanworldviews} to combating misinformation~\cite{CombattingMisinformationUsingLLMs} and improving personalized recommendations~\cite{lyu2024llmrecpersonalizedrecommendationprompting}.
-We build on this line of work but focus on evaluating LLMs as social reasoners---measuring how well their predictions align with belief associations observed in humans.
-Most prior studies in this area draw on established survey datasets, such as the General Social Survey\footnote{\href{https://gss.norc.org/}{\url{https://gss.norc.org/}} } or American National Election Studies\footnote{\href{https://electionstudies.org/}{\url{https://electionstudies.org/}} }, which focus on political and sociological beliefs.
-We leverage the Debate.org~\cite{DDO} (DDO) dataset, which spans diverse categories including religion, science, sports, and entertainment, allowing us to study belief systems more holistically.
+We build on this line of work but focus on \changed{which information LLMs use when they infer a person's beliefs, and whether this differs across belief domains.}
+Most prior studies in this area draw on established survey datasets, such as the General Social Survey\footnote{\href{https://gss.norc.org/}{\url{https://gss.norc.org/}} }\changed{,} American National Election Studies\footnote{\href{https://electionstudies.org/}{\url{https://electionstudies.org/}} }, \changed{or Pew Research Center's American Trends Panel~\cite{santurkar2023opinionslanguagemodelsreflect, hwang2023aligning, ma2025can}}, which focus on political and sociological beliefs.
+We leverage the Debate.org~\cite{DDO} (DDO) dataset, which spans diverse categories including religion, science, sports, and entertainment, allowing us to \changed{compare domains that differ in how closely they are tied to identity.}
 
 Many studies in this space rely on fine-tuning to achieve strong task performance.
-For example, \citeauthor{kim2024aiaugmentedsurveysleveraginglarge}~\cite{kim2024aiaugmentedsurveysleveraginglarge} fine-tune Alpaca-7b on nationally representative survey data, and \citeauthor{OutOfOneMany}~\cite{OutOfOneMany} fine-tune GPT-3 using human subgroup backstories to simulate diverse respondents.
+For example, \citeauthor{kim2024aiaugmentedsurveysleveraginglarge}~\cite{kim2024aiaugmentedsurveysleveraginglarge} \changed{train a prediction model on top of Alpaca-7B using General Social Survey data.}
 Other approaches use embeddings from models like Sentence-BERT~\cite{Reimers2019Sentence} to represent belief interrelations~\cite{NeuralEmbedding}.
 However, fine-tuning requires task-specific data and may limit generalization, while also making it difficult to isolate what base models have learned from pretraining alone.
 
 A separate line of work examines zero-shot LLM performance on social reasoning and stance detection~\cite{ziems2024largelanguagemodelstransform, mu2024navigatingpromptcomplexityzeroshot, ZeroShot}.
-We extend this direction by comparing zero-shot blind and demographic prompting against few-shot context belief prompting across diverse domains, evaluating what types of information help LLMs predict human beliefs without task-specific fine-tuning.
+\changed{Other studies condition off-the-shelf models on demographics through the prompt.
+\citeauthor{OutOfOneMany}~\cite{OutOfOneMany} give GPT-3 first-person backstories built from survey respondents' demographics, and the model reproduces the response patterns of demographic groups.
+\citeauthor{santurkar2023opinionslanguagemodelsreflect}~\cite{santurkar2023opinionslanguagemodelsreflect} show that models' default opinions match some demographic groups better than others.}
+
+\changed{Two studies are closest to ours.
+\citeauthor{hwang2023aligning}~\cite{hwang2023aligning} prompt text-davinci-003 with a user's demographics, ideology, and other answers from the same Pew survey and find adding the most relevant past answers improves accuracy beyond demographics and ideology.
+\citeauthor{ma2025can}~\cite{ma2025can} show that GPT-4o can predict a person's attitudes from their responses to other attitude statements, even when the statements share little wording.
+Each study tests one model on Pew-derived survey items.
+Neither compares how useful each kind of information is across belief domains, or tests whether models draw on the content of a person's beliefs beyond the stance (``agree'' or ``disagree'') that person usually takes.
+We address both questions with nine off-the-shelf open-weight models across 23 categories of user-written debate propositions.}
 %}}}
 
 \section{Methodology}\label{sec:methodology} %{{{ 
