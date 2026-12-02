@@ -234,13 +234,13 @@ Next, we split the data into training and test subsets where every user appears 
 For each test belief, the model predicts the user's stance based on varying input information (blind, demographics, context beliefs, or both).
 \end{itemize}
 
-To prevent data leakage, we remove any context belief whose cosine similarity with a test belief exceeded 0.8, computed using Sentence-BERT embeddings~\cite{Reimers2019Sentence}.
-This threshold was informed by the default parameter of 0.75 in the Sentence-Transformers~\cite{Reimers2019Sentence}, but adjusted to 0.8 to minimize the exclusion of non-duplicate hard negatives.
+To prevent data leakage, we remove any context belief whose cosine similarity with a test belief \changed{exceeds} 0.8, computed using Sentence-BERT embeddings \changed{(all-MiniLM-L6-v2)}~\cite{Reimers2019Sentence}.
 Finally, we excluded users left with two or fewer context beliefs after this filtering.
 
 Table~\ref{tab:total_beliefs} shows the number of beliefs in each subset and the average number per user after pre-processing.
 Figure~\ref{fig:belief_distribution_combined} shows the cumulative distributions of beliefs per user.
 Both distributions exhibit heavy-tailed behavior, with a small number of users contributing a disproportionate share of belief statements.
+\changed{Figure~\ref{fig:f1_vs_num_context} shows how performance varies with the number of context beliefs.}
 
 \begin{table}[ht]
     \centering
@@ -305,7 +305,7 @@ All models were run on an NVIDIA A100 80GB GPU using vLLM\footnote{\url{https://
         Qwen3:8b~\cite{qwen3}                          & \href{https://huggingface.co/Qwen/Qwen3-8B/tree/b968826d9c46dd6066d109eabc6255188de91218}{Qwen/Qwen3-8B}\\
         \bottomrule
     \end{tabular}
-    \caption{Models evaluated in this study}
+    \caption{\changed{Evaluated models}}
     \label{tab:models}
 \end{table}
 
@@ -530,6 +530,8 @@ Some of this ceiling reflects noise in the task itself: users' recorded stances 
 Additionally, as the dataset spans October 2007 to September 2018, the interrelations captured may not accurately reflect contemporary belief structures.
 LLMs thus face both information sparsity and the inconsistency of human reasoning---fundamental challenges that no amount of context can fully resolve.
 Model biases further constrain performance: pretrained LLMs absorb the demographic and ideological skews of their training corpora, which can privilege majority viewpoints and produce systematic errors for underrepresented groups.
+\changed{Our results may also be specific to the models we test, which range from 3B to 14B parameters.
+Larger models may weigh demographics and prior stances differently.}
 \changed{The sample also limits how far the results generalize.
 Among users who report each attribute, most are male (82\%), White (73\%), and based in the United States (82\%), and 73\% of all users are 18 to 34 years old (Table~\ref{tab:sample_composition}).
 Many users also leave attributes blank, such as country (60\%) and income (75\%), which limits what the demographics condition can provide.
@@ -542,16 +544,16 @@ Our results are therefore consistent with the use of belief interrelations, but 
 In the other domains, the LLMs do not outperform the majority-stance baseline, but this does not mean they ignore the content of prior stances: that content could mislead them as often as it helps.
 Finally, we do not measure how interconnected the beliefs in each domain are, so the link between identity-linked domains and belief coherence remains an interpretation.}
 
-\changed{Future work could extend this framework to frontier closed-source models, test datasets from other time periods and populations, and identify which demographic or belief features carry the most predictive weight.
+\changed{Future work could extend this framework to frontier closed-source models, test datasets from other time periods and populations, identify which demographic or belief features carry the most predictive weight, and ask models to report a confidence score with each prediction.
 Two designs could test belief networks more directly.
 The first would compare model performance with a measure of how interconnected each domain's beliefs are.
 The second would replace the propositions in a user's prior stances with unrelated ones but keep the user's agree and disagree labels.
 If the models score as well with unrelated propositions, they rely on how often the user agrees, not on what the user believes.}
 Research should also investigate the directionality of belief inference by determining which categories hold the most predictive leverage and identifying asymmetries, such as whether religious beliefs predict political beliefs better than the reverse.
-Examining cross-domain reasoning---how models use beliefs in one area to predict attitudes in another---could further reveal whether such patterns reflect genuine social understanding or surface correlations.
+Examining cross-domain reasoning---how models use beliefs in one area to predict attitudes in another---could further reveal whether such patterns reflect \changed{an understanding of how beliefs relate or only} surface correlations.
 
 These capabilities and limitations of LLMs carry broader implications.
-The ability to infer attitudes from limited cues offers potential value for understanding both model behavior and aspects of human belief systems, but it also raises concerns about privacy, consent, and fairness.
+The ability to infer attitudes from limited cues offers potential value for understanding both model behavior and aspects of human belief systems, but it also raises concerns about privacy, consent, and fairness\changed{, because the models' errors may fall most heavily on underrepresented groups}.
 Given the moderate and variable accuracy we observe, applications of belief prediction must be approached with caution: overconfident inferences risk misrepresenting individuals and reinforcing stereotypes.
 \changed{This risk is greatest in identity-linked domains.
 There, demographics help the models about as much as a person's own stances, so a model could predict well while treating each person as a typical member of their group~\cite{qi2024representationbiaspoliticalsample}.}
