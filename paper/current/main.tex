@@ -118,8 +118,8 @@ Jisun An: \url{https://scholar.google.com/citations?user=FYtw3zkAAAAJ}\\
 Yong-Yeol Ahn: \url{https://scholar.google.com/citations?user=US7OSNgAAAAJ}
 
 \begin{abstract} %{{{ abstract and keywords
-Beliefs shape how people reason, communicate, and behave. Rather than existing in isolation, they exhibit a rich correlational structure---some connected through logical dependencies, others through indirect associations or social processes. As usage of large language models (LLMs) becomes more ubiquitous in our society, LLMs' ability to understand and reason through human beliefs has many implications from privacy issues to personalized persuasion and the potential for stereotyping. 
-Yet how LLMs capture this interrelated landscape of beliefs remains unclear. For instance, when predicting someone's beliefs, what information affects the prediction most---who they are (demographics), what else they believe (prior stances), or a combination of both? We address these questions using data from an online debate platform, evaluating the ability of off-the-shelf open-weight LLMs to predict individuals' stance under four conditions: no context, demographics only, prior beliefs only, and both combined. We find that both types of information improve predictions over a blind baseline, with their combination yielding the best performance in most cases. However, the relative value of each varies substantially across belief domains. These findings reveal how current LLMs leverage different types of social information when reasoning about human beliefs, highlighting both their capabilities and limitations.
+Beliefs shape how people reason, communicate, and behave. Rather than existing in isolation, they exhibit a rich correlational structure---some connected through logical dependencies, others through indirect associations or social processes. \changed{As large language models (LLMs) become ubiquitous, their ability to understand and reason about human beliefs has implications for privacy, personalized persuasion, and stereotyping.}
+Yet how LLMs capture \changed{the} interrelated landscape of beliefs remains unclear. \changed{When an LLM predicts} someone's beliefs, \changed{which} information \changed{matters} most---who they are (demographics), what else they believe (prior stances), or both? \changed{Using data from an online debate platform, we test how well off-the-shelf open-weight LLMs predict individuals' stances} under four conditions: no context, demographics only, prior \changed{stances} only, and both combined. \changed{Both types of information improve predictions, and combining them works best overall. Prior stances help most in identity-linked domains such as politics and religion, and less elsewhere. Demographics help about as much as prior stances in identity-linked domains but little elsewhere. In these other domains, no condition outperforms a majority-stance baseline, which predicts each user's more frequent stance. Thus, the models appear to benefit from the content of prior stances most in identity-linked domains, where demographics are also most useful.}
 \end{abstract}
 
 \textbf{Keywords:} large language models; belief structure; belief prediction; stance prediction; debates; machine behavior; in-context learning
@@ -156,8 +156,8 @@ Better predictions from prior stances also need not mean that a model uses what 
 Here, we ask what helps LLMs predict human beliefs: demographic information (who someone is) or prior expressed stances (what else they believe)?
 \changed{Using a benchmark constructed from an online debate platform, we give nine open-weight LLMs no information, demographics, prior stances, or both, across 23 belief categories.
 In identity-linked domains such as politics and religion, both demographics and prior stances improve predictions, and combining them yields better results still.
-In other domains, such as sports and entertainment, only prior stances help, but no more than a baseline that predicts each user's most common stance.
-The models thus appear to use what a person believes mainly in the domains where who they are also matters most.}
+In other domains, such as sports and entertainment, prior stances help more than demographics, but no more than a majority-stance baseline that predicts each user's more frequent stance.
+Thus, the models appear to benefit from the content of prior stances most in identity-linked domains, where demographics are also most useful.}
 %}}}
 
 \section{Related Work}\label{sec:related work} %{{{
@@ -229,7 +229,7 @@ We first filtered the dataset to exclude any users with fewer than five total be
 We then chronologically ordered each user's beliefs to reflect realistic prediction scenarios---using past beliefs to predict future ones.
 Next, we split the data into training and test subsets where every user appears in both:
 \begin{itemize}
-\item\textbf{Training Set:} Also referred to as ``context beliefs'' (i.e., expressed prior beliefs), these are the oldest 80\% of each user's belief statements, provided to the LLM as context during prediction in the relevant experiment settings (see \S\ref{subsec:task_definition}).
+\item\textbf{Training Set:} Also referred to as ``context beliefs'' \changed{(each a stance on a proposition; we also call them the user's prior stances)}, these are the oldest 80\% of each user's belief statements, provided to the LLM as context during prediction in the relevant experiment settings (see \S\ref{subsec:task_definition}).
 \item\textbf{Test Set:} Also referred to as ``test beliefs,'' these are the remaining 20\% of belief statements, used only for evaluation.
 For each test belief, the model predicts the user's stance based on varying input information (blind, demographics, context beliefs, or both).
 \end{itemize}
@@ -494,7 +494,7 @@ Overall, LLMs can leverage both demographics and context beliefs to improve beli
 
 \section{Discussion}\label{sec:discussion} %{{{
 
-Our results show that both demographic attributes and prior expressed beliefs tend to improve predictions over the blind baseline, and combining them yields the best performance in most---but not all---belief categories.
+Our results show that both demographic attributes and \changed{prior stances} tend to improve predictions over the blind baseline, and combining them yields the best performance in most---but not all---belief categories.
 \changed{However, where these gains come from differs by domain. In identity-linked domains, demographics and context beliefs improve predictions by similar amounts, and combining them adds a small but statistically significant gain; in the other domains, the gain comes mainly from context beliefs, and adding demographics gives no statistically significant gain beyond them.} In several cases, adding a second information source actually degrades performance relative to using one source, suggesting that the relationship between input richness and predictive accuracy is not monotonic.
 From a machine behavior perspective~\cite{rahwan2019machine}, this pattern indicates that LLMs can leverage contextual cues to personalize inferences beyond broad population tendencies, yet even under the richest conditions, absolute accuracy remains moderate.
 
@@ -507,7 +507,7 @@ The variation in accuracy across belief domains offers further insight into how 
 This pattern aligns with the idea of coherent belief systems: some belief domains form densely interconnected networks of mutually reinforcing, coherently interlocked ideas, while others remain loosely organized.
 These results suggest that LLMs may be sensitive to this theoretical structure, performing best where beliefs are internally coherent, and struggling more where the associations and coherency among beliefs are not so strong.
 Training data composition may amplify these effects, as highly polarized domains tend to produce sharper linguistic contrasts between positions in the text corpora from which models learn.
-However, this reliance on demographics is not uniform: for Sports and Entertainment, demographics add little but prior beliefs help\changed{.
+However, this reliance on demographics is not uniform: for Sports and Entertainment, demographics add little but \changed{prior stances} help\changed{.
 These gains need not reflect what users believe, because a majority-stance baseline, which uses only how often a user agrees, does as well as the LLMs in both categories and across the other domains as a group (Table~\ref{tab:baseline_comparison}).
 The LLMs exceed this baseline mainly in identity-linked domains, which is consistent with the view that stances in these domains are more interconnected, so a user's stance on one proposition carries information about their stance on a related one.}
 
