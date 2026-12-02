@@ -9,7 +9,8 @@ The share of users who give no answer ranges from 4.1\% for age to 75.2\% for in
 We report these shares rather than drop the users, because in the demographics conditions the models see each profile as the user filled it in.
 Age and country come from the free-text profile description (e.g., ``23-year old male in [city], [country]''), which gives an age for 95.9\% of users and a location for 40.1\%.
 Age reflects the profile at the time the corpus was collected, not at the time of each debate.
-A total of 142 users (2.5\%) list an age of 90 or older; we keep these values because the models see them, but most are likely not genuine.}
+A total of 142 users (2.5\%) list an age of 90 or older, nearly three times as many as list an age from 65 to 89, so most of these ages are likely not genuine.
+We keep them because the models see them.}
 
 \changed{Among users who answer each question, the sample is young (median age 24, interquartile range 20--30), mostly male (81.9\%), mostly white (72.7\%), and, where a location is given, mostly in the United States (81.6\%).
 Political ideology is spread across many positions; conservatives (12.6\% of all users), liberals (8.6\%), and libertarians (7.5\%) are the most common.
@@ -29,6 +30,7 @@ Stances are close to balanced: 45.5\% of all beliefs and 44.0\% of test beliefs 
     \label{tab:sample_composition}
 \end{table}
 
+\clearpage
 \section{Additional Results}\label{sec:additional_results}
 
 Figure~\ref{fig:f1_vs_num_context} shows macro F1 as a function of the number of context beliefs in the prompt, for the mean of the nine models and for each model.
@@ -162,7 +164,10 @@ The number of beliefs in each category is identical to Tables \ref{tab:mean_cate
     \label{tab:ensemble_category_acc_results}
 \end{table}
 
-\changed{Table~\ref{tab:baseline_comparison} compares the LLMs with the majority-stance baseline defined in \S\ref{subsec:evaluation}.}
+\changed{Table~\ref{tab:baseline_comparison} compares the LLMs with the majority-stance baseline defined in \S\ref{subsec:evaluation}.
+For each category, it reports the macro F1 of the baseline and of the better of the two conditions with prior stances, and the difference between them with a 95\% confidence interval.
+Pooled over identity-linked domains, the LLMs exceed the baseline.
+Pooled over the other domains, the difference is not statistically significant (\S\ref{sec:results}).}
 
 \begin{table}[!htbp]
     \centering
@@ -177,10 +182,11 @@ The number of beliefs in each category is identical to Tables \ref{tab:mean_cate
     \label{tab:baseline_comparison}
 \end{table}
 
+\clearpage
 \section{System Message}\label{sec:system_message}
 This system message is used in the beliefs\hyp{}demographics experiment setting.
 Other experiment settings remain unchanged from this setup apart from the exclusion of the specified input fields.
-\begin{quote}
+\begin{quote}\linespread{1}\selectfont
 \begin{verbatim}
 Your input fields are:
 1. `background` (str): Demographic information about the user
